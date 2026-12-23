@@ -598,8 +598,25 @@ function clean(x){
   b.hours=bkHours(b);
   return b;
 }
+function bkExactKey(b){
+  if(!b||b.deleted||b.status==="cancelled")return "";
+  var phone=String(b.phone||"").replace(/\D/g,"");
+  if(phone.length===12&&phone.slice(0,2)==="91")phone=phone.slice(2);
+  if(phone.length===11&&phone.charAt(0)==="0")phone=phone.slice(1);
+  return [String(b.customer||"").trim().replace(/\s+/g," ").toLowerCase(),phone,b.date,b.start,b.end,String(b.sport||"").toLowerCase()].join("|");
+}
+function bkDedupeExact(list){
+  var seen={},out=[];
+  (Array.isArray(list)?list:[]).slice().sort(function(a,b){return (Number(a.createdAt)||0)-(Number(b.createdAt)||0)||(Number(a.updatedAt)||0)-(Number(b.updatedAt)||0);}).forEach(function(b){
+    var k=bkExactKey(b);
+    if(k&&seen[k])return; /* exact confirmed duplicate: keep earliest only */
+    if(k)seen[k]=1;
+    out.push(b);
+  });
+  return out;
+}
 function loadBookings(){
-  try{var a=JSON.parse(localStorage.getItem(BKEY));if(Array.isArray(a))return a.map(clean).filter(function(b){return b&&b.customer;});}catch(e){}
+  try{var a=JSON.parse(localStorage.getItem(BKEY));if(Array.isArray(a))return bkDedupeExact(a.map(clean).filter(function(b){return b&&b.customer;}));}catch(e){}
   return [];
 }
 var bookings=loadBookings();
@@ -638,16 +655,25 @@ function actionMeta(b){
   if(b.status!=="cancelled"&&b.restoredBy&&b.lastAction==="restored")bits.push("Restored by <b>"+esc(b.restoredBy)+"</b>");
   return '<div class="meta">'+bits.join(" · ")+'</div>';
 }
-function merge(remote){
+function merge(remote,rejected){
   if(!Array.isArray(remote))return false;
-  var map={},changed=false;
+  var map={},changed=false,remoteIds={},rejectedIds={};
   bookings.forEach(function(b){map[b.id]=b;});
+  (Array.isArray(rejected)?rejected:[]).forEach(function(r){if(r&&r.id)rejectedIds[String(r.id)]=r;});
   remote.forEach(function(r){
     var c=clean(r);if(!c||!c.customer)return;
+    remoteIds[c.id]=1;
     var cur=map[c.id];
-    if(bkWins(c,cur)){if(cur&&cur.createdAt&&(!c.createdAt||cur.createdAt<c.createdAt))c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
+    /* Server rejected our newer overlapping edit: authoritative copy wins. */
+    if(rejectedIds[c.id]||bkWins(c,cur)){if(cur&&cur.createdAt&&(!c.createdAt||cur.createdAt<c.createdAt))c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
   });
-  if(changed){bookings=Object.keys(map).map(function(k){return map[k];});saveBookings();}
+  Object.keys(rejectedIds).forEach(function(id){
+    if(!remoteIds[id]&&map[id]){delete map[id];changed=true;} /* rejected new overlap/duplicate never accepted */
+  });
+  var before=bookings.length;
+  bookings=bkDedupeExact(Object.keys(map).map(function(k){return map[k];}));
+  if(bookings.length!==before)changed=true;
+  if(changed)saveBookings();
   return changed;
 }
 
@@ -794,11 +820,17 @@ function syncNow(silent){
       if(j&&(j.code==="AUTH"||j.code==="NOT_APPROVED"||j.code==="MUST_CHANGE_PASSWORD")){syncStatus("Sync paused — still logged in. "+(j.error||"Tap Sync to retry."));if(!silent)toast("Still logged in — sync will retry");return false;}
       throw new Error((j&&j.error)||"Sync failed");
     }
-    merge(j.bookings||[]);
+    merge(j.bookings||[],j.rejectedBookings||[]);
     mergeNotes(j.notes||[]);
     render();
-    syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
-    if(!silent)toast("Synced ✓");
+    if(Array.isArray(j.rejectedBookings)&&j.rejectedBookings.length){
+      var rj=j.rejectedBookings[0];
+      syncStatus("⚠️ Overlap rejected — "+(rj.customer||"booking")+" clashes with "+(rj.conflictCustomer||"another booking")+".");
+      toast("⚠️ Overlap rejected: slot already booked");
+    }else{
+      syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
+      if(!silent)toast("Synced ✓");
+    }
     if(syncPending){syncPending=false;syncNow(true);}
     return true;
   }).catch(function(e){
@@ -1024,7 +1056,7 @@ function updateWarn(){
   var w=$("warn"),verr=bkValidate(cand);
   if(verr){w.textContent="⚠️ "+verr;w.classList.add("on");return;}
   var conf=conflicts(cand,editingId);
-  if(conf.length){w.textContent="⚠️ Time clash with "+conf.map(function(c){return c.customer+" ("+bkFmtTime(c.start)+" – "+bkFmtTime(c.end)+")";}).join(", ")+". Check before saving.";w.classList.add("on");}
+  if(conf.length){w.textContent="⚠️ Time clash with "+conf.map(function(c){return c.customer+" ("+bkFmtTime(c.start)+" – "+bkFmtTime(c.end)+")";}).join(", ")+". Cannot save overlapping booking.";w.classList.add("on");}
   else{w.textContent="";w.classList.remove("on");}
 }
 var currentTab="dash",prevTab="dash";
@@ -1091,7 +1123,7 @@ $("saveBtn").onclick=function(){
   var verr=bkValidate(data);
   if(verr){toast(verr);updateWarn();return;}
   var conf=conflicts(data,editingId);
-  if(conf.length&&!confirm("⚠️ Time clash with "+conf[0].customer+" ("+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end)+"). Save anyway?"))return;
+  if(conf.length){toast("⚠️ Overlap rejected — "+conf[0].customer+" already booked "+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end));updateWarn();return;}
   if(editingId){
     var cur=bookings.filter(function(x){return x.id===editingId;})[0];
     if(cur){var was={date:cur.date,start:cur.start,end:cur.end};
@@ -1162,7 +1194,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=3",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=4",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
