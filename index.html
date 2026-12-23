@@ -325,8 +325,8 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
       <input class="inp" id="fDate" type="date">
       <label class="fl" for="fCustomer">Customer name</label>
       <input class="inp" id="fCustomer" type="text" placeholder="Customer / team name" autocomplete="off">
-      <label class="fl" for="fPhone">Phone (optional)</label>
-      <input class="inp" id="fPhone" type="tel" placeholder="Phone number" autocomplete="off">
+      <label class="fl" for="fPhone">Phone *</label>
+      <input class="inp" id="fPhone" type="tel" placeholder="10-digit phone number" autocomplete="tel" inputmode="numeric" required aria-required="true">
       <label class="fl" for="fSport">Sport</label>
       <select class="inp" id="fSport"><option value="Football">⚽ Football</option><option value="Cricket">🏏 Cricket</option></select>
       <div class="grid2">
@@ -409,6 +409,8 @@ delete settings.pins;delete settings.lastName;delete settings.staffNames;saveSet
 
 function bkMins(t){var p=String(t).split(":");return (+p[0])*60+(+p[1]||0);}
 function bkHours(b){var d=bkMins(b.end)-bkMins(b.start);if(d<=0)d+=1440;return Math.round(d/60*100)/100;}
+function bkPhone10(v){var d=String(v||"").replace(/\D/g,"");if(d.length===12&&d.slice(0,2)==="91")d=d.slice(2);else if(d.length===11&&d.charAt(0)==="0")d=d.slice(1);return /^[6-9]\d{9}$/.test(d)?d:"";}
+function bkEndPlusHour(start){var m=(bkMins(start)+60)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
 function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+String(mm).padStart(2,"0")+" "+ap;}
 function fmtCreatedAt(ts){var n=Number(ts)||0;if(!n)return "";var d=new Date(n);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});}
 function telHref(phone){var p=String(phone||"").trim();var digits=p.replace(/\D/g,"");if(!digits)return "";return "tel:"+(p.charAt(0)==="+"?"+":"")+digits;}
@@ -896,11 +898,13 @@ $("bkDate").onchange=function(){render();};
 $("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);render();};
 $("nextDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),1);render();};
 $("todayBtn").onclick=function(){$("bkDate").value=todayStr();render();};
-$("fStart").onchange=updateWarn;$("fEnd").onchange=updateWarn;$("fDate").onchange=updateWarn;
+$("fStart").onchange=function(){if($("fStart").value)$("fEnd").value=bkEndPlusHour($("fStart").value);updateWarn();};$("fEnd").onchange=updateWarn;$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
-  var data={date:$("fDate").value||selDate(),customer:customer,phone:$("fPhone").value.trim(),
+  var phone=bkPhone10($("fPhone").value);
+  if(!phone){toast("Enter valid 10-digit phone number");$("fPhone").focus();return;}
+  var data={date:$("fDate").value||selDate(),customer:customer,phone:phone,
     sport:$("fSport").value,start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
   var verr=bkValidate(data);
   if(verr){toast(verr);updateWarn();return;}
