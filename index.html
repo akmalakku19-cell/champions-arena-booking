@@ -252,7 +252,7 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
   </div>
 
   <!-- LOGIN / SIGNUP -->
-  <section id="loginView">
+  <section id="loginView" hidden>
     <div class="card">
       <h2>Staff login</h2>
       <div class="auth-tabs" role="tablist">
@@ -693,7 +693,7 @@ function renderNotes(){
 var syncBusy=false,syncTimer=null,syncPending=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
-function authSession(){var s=loadStoredSession();return s&&!s.invalid?s:null;}
+function authSession(){var s=loadStoredSession();return s&&s.token?s:null;} /* sync errors never invalidate */
 function syncNow(silent){
   var url=effectiveSyncUrl(),sess=authSession();
   if(!sess){syncStatus("Login required — bookings sync only for approved staff.");return Promise.resolve(false);}
@@ -706,7 +706,7 @@ function syncNow(silent){
   .then(function(j){
     syncBusy=false;
     if(!j||!j.ok){
-      if(j&&(j.code==="AUTH"||j.code==="NOT_APPROVED")){forceLogout(j.error||"Session expired — login again");return false;}
+      if(j&&(j.code==="AUTH"||j.code==="NOT_APPROVED"||j.code==="MUST_CHANGE_PASSWORD")){syncStatus("Sync paused — still logged in. "+(j.error||"Tap Sync to retry."));if(!silent)toast("Still logged in — sync will retry");return false;}
       throw new Error((j&&j.error)||"Sync failed");
     }
     merge(j.bookings||[]);
@@ -762,7 +762,7 @@ function enterApp(user){
 }
 function forceLogout(message,explicitLogout){
   if(explicitLogout)clearStoredSession();
-  else if(cachedSession&&message){cachedSession.invalid=true;persistSession(cachedSession);}
+  else if(cachedSession){cachedSession.invalid=false;persistSession(cachedSession);}
   currentUser="";currentUsername="";
   $("appView").hidden=true;$("loginView").hidden=false;showAuth("login");
   var sess=loadStoredSession();
@@ -833,7 +833,7 @@ $("lockBtn").onclick=function(){
    and only the Logout button erases the stored session. */
 function restoreSession(){
   var sess=loadStoredSession();
-  if(sess&&!sess.invalid&&sess.token&&sess.username){
+  if(sess&&sess.token&&sess.username){sess.invalid=false;persistSession(sess);
     if(sess.mustChangePassword){
       $("loginView").hidden=false;$("appView").hidden=true;
       showAuth("change");authMsg("Set your new password to continue.");
@@ -843,7 +843,7 @@ function restoreSession(){
     return true;
   }
   if(sess&&sess.username)$("loginUsername").value=sess.username;
-  showAuth("login");
+  $("loginView").hidden=false;$("appView").hidden=true;showAuth("login");
   return false;
 }
 (function initSession(){
@@ -853,13 +853,13 @@ function restoreSession(){
   idbSession("get").then(function(raw){
     if(gen!==sessionGen)return; /* user logged in/out meanwhile */
     var sess=normalizeSession(raw);
-    if(sess&&!sess.invalid){persistSession(sess);restoreSession();}
+    if(sess){sess.invalid=false;persistSession(sess);restoreSession();}
   });
 })();
 window.addEventListener("pageshow",function(){
   if(!$("appView").hidden)return;
   var sess=loadStoredSession();
-  if(sess&&!sess.invalid&&!sess.mustChangePassword)restoreSession();
+  if(sess&&!sess.mustChangePassword)restoreSession();
 });
 window.addEventListener("pagehide",function(){
   if(cachedSession)persistSession(cachedSession); /* flush before close */
@@ -1077,7 +1077,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=3",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
