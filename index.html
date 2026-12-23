@@ -278,6 +278,7 @@ if(!settings.pins)settings.pins={};
 function bkMins(t){var p=String(t).split(":");return (+p[0])*60+(+p[1]||0);}
 function bkHours(b){var d=bkMins(b.end)-bkMins(b.start);if(d<=0)d+=1440;return Math.round(d/60*100)/100;}
 function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+String(mm).padStart(2,"0")+" "+ap;}
+function fmtCreatedAt(ts){var n=Number(ts)||0;if(!n)return "";var d=new Date(n);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});}
 function telHref(phone){var p=String(phone||"").trim();var digits=p.replace(/\D/g,"");if(!digits)return "";return "tel:"+(p.charAt(0)==="+"?"+":"")+digits;}
 function callLink(b){var href=telHref(b.phone);if(!href)return "";return '<a class="call" href="'+href+'" aria-label="Call '+esc(b.customer)+'" title="Call '+esc(b.customer)+'">📞</a>';}
 function waHref(phone){var d=String(phone||"").replace(/\D/g,"");if(!d)return "";if(d.length===11&&d.charAt(0)==="0")d=d.slice(1);if(d.length===10)d="91"+d;return "https://wa.me/"+d;}
@@ -346,6 +347,7 @@ function markAction(b,action,actor){
 }
 function actionMeta(b){
   var bits=["Booked by <b>"+esc(b.bookedBy)+"</b>"];
+  if(fmtCreatedAt(b.createdAt))bits.push("Booked at "+esc(fmtCreatedAt(b.createdAt)));
   if(b.status==="cancelled")bits.push("<b>Cancelled"+(b.cancelledBy?" by "+esc(b.cancelledBy):"")+"</b>");
   if(b.rescheduledBy)bits.push("Rescheduled by <b>"+esc(b.rescheduledBy)+"</b>"+(b.prevDate?" (was "+esc(fmtDate(b.prevDate))+" "+bkFmtTime(b.prevStart||b.start)+" – "+bkFmtTime(b.prevEnd||b.end)+")":""));
   else if(b.editedBy&&b.lastAction==="edited")bits.push("Edited by <b>"+esc(b.editedBy)+"</b>");
@@ -359,7 +361,7 @@ function merge(remote){
   remote.forEach(function(r){
     var c=clean(r);if(!c||!c.customer)return;
     var cur=map[c.id];
-    if(bkWins(c,cur)){map[c.id]=c;changed=true;}
+    if(bkWins(c,cur)){if(cur&&cur.createdAt&&(!c.createdAt||cur.createdAt<c.createdAt))c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
   });
   if(changed){bookings=Object.keys(map).map(function(k){return map[k];});saveBookings();}
   return changed;
