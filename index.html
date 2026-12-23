@@ -28,9 +28,12 @@ h1 span{color:var(--gold)}
 .inp{width:100%;min-height:40px;padding:9px 11px;border-radius:11px;font-size:14px;background:rgba(255,255,255,.04);color:var(--ink);border:1px solid var(--line)}
 select.inp option{background:#0e1a13;color:var(--ink)}
 label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
-.names{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.names button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:800;font-size:15px;cursor:pointer}
-.names button.on{border-color:rgba(52,211,153,.8);background:rgba(16,185,129,.18);color:#fff}
+.names{display:flex;gap:10px;margin:10px -14px;padding:8px 19%;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.names::-webkit-scrollbar{display:none}
+.names button{flex:0 0 62%;scroll-snap-align:center;scroll-snap-stop:always;min-height:58px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-weight:800;font-size:17px;cursor:pointer;opacity:.55;transform:scale(.92);transition:opacity .2s,transform .2s,background .2s,border-color .2s,color .2s}
+.names button.on{border-color:rgba(232,194,106,.9);background:linear-gradient(135deg,rgba(16,185,129,.28),rgba(16,185,129,.12));color:#fff;opacity:1;transform:scale(1);box-shadow:0 0 0 1px rgba(232,194,106,.35),0 8px 22px rgba(0,0,0,.35)}
+.swipe-hint{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.08em;margin-top:2px}
+.reset-pin{display:block;margin:14px auto 0;background:none;border:none;color:var(--muted);font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px}
 .pin-dots{text-align:center;font-size:26px;letter-spacing:.35em;margin:12px 0;color:var(--gold)}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:0 auto}
 .pad button{min-height:54px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer}
@@ -73,9 +76,12 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
         <button type="button" data-name="Jezeel">Jezeel</button>
         <button type="button" data-name="Ziya">Ziya</button>
       </div>
-      <p class="hint" id="pinHint">Select your name, then enter your PIN.</p>
+      <div class="swipe-hint">‹ &nbsp;SWIPE TO SELECT NAME&nbsp; ›</div>
+      <button type="button" class="reset-pin" id="refreshNamesBtn">↻ Refresh staff names</button>
+      <p class="hint" id="pinHint" style="text-align:center">Select your name, then enter your PIN.</p>
       <div class="pin-dots" id="pinDots">○○○○</div>
       <div class="pad" id="pinPad"></div>
+      <button type="button" class="reset-pin" id="forgotPinBtn" hidden>Forgot PIN? Reset PIN</button>
     </div>
   </section>
 
@@ -116,12 +122,14 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 
     <div class="card">
       <h2>⚙️ Sync setup</h2>
-      <p class="hint">Paste the sync link and key Abdul gives you — one time only. Bookings then reach Abdul's ledger automatically. Without it, bookings stay on this phone only.</p>
+      <p class="hint">Sync link and key are already set — bookings reach Abdul's ledger automatically, and staff names update from his ledger (new staff appear here after sync). Change these only if Abdul gives you new ones.</p>
       <label class="fl" for="syncUrl">Sync link</label>
       <input class="inp" id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
       <label class="fl" for="syncKey">Sync key</label>
       <input class="inp" id="syncKey" type="text" placeholder="Sync key" autocomplete="off">
       <button class="btn" id="syncSaveBtn" style="margin-top:12px">Save sync settings</button>
+      <button class="btn ghost" id="resetPinBtn" style="margin-top:12px;margin-left:8px">Reset my PIN</button>
+      <p class="hint">Reset PIN clears your PIN on this phone only — next login you create a new one.</p>
       <p class="hint">Add to home screen: Safari → Share → Add to Home Screen.</p>
     </div>
   </section>
@@ -130,7 +138,10 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 <script>
 "use strict";
 var BKEY="championsArenaStaffBookings.v1", SKEY="championsArenaStaffSettings.v1";
-var PEOPLE=["Jalal","Jezeel","Ziya"];
+var FALLBACK_PEOPLE=["Jalal","Jezeel","Ziya"];
+var PEOPLE=FALLBACK_PEOPLE.slice();
+var DEFAULT_SYNC_URL="https://script.google.com/macros/s/AKfycbwVc4E18l34zdUvW_LGvapcPHMobUfvrObgdplOje-5AppORUTUIdnrJWEmW_uZJ9rDBg/exec";
+var DEFAULT_SYNC_KEY="champions-arena-2026";
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function todayStr(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});}
@@ -159,7 +170,7 @@ function clean(x){
     sport:(x.sport==="Cricket")?"Cricket":"Football",
     start:/^\d{2}:\d{2}$/.test(x.start||"")?x.start:"19:00",
     end:/^\d{2}:\d{2}$/.test(x.end||"")?x.end:"20:00",
-    bookedBy:["Abdul","Jalal","Jezeel","Ziya"].indexOf(x.bookedBy)>=0?x.bookedBy:"Abdul",
+    bookedBy:(String(x.bookedBy||"").trim().replace(/\s+/g," ").slice(0,40)||"Abdul"),
     status:(x.status==="cancelled")?"cancelled":"confirmed",
     deleted:!!x.deleted,
     createdAt:Number(x.createdAt)||Date.now(),
@@ -193,24 +204,63 @@ function merge(remote){
   return changed;
 }
 
+/* ---------- dynamic staff list (from Abdul's ledger, cached on this phone) ---------- */
+function cleanStaffNames(list){
+  if(!Array.isArray(list))return [];
+  var seen={},out=[];
+  list.forEach(function(x){
+    var name=String((x&&typeof x==="object")?(x.name||""):x||"").trim().replace(/\s+/g," ").slice(0,40);
+    var k=name.toLowerCase();
+    if(!name||k==="abdul"||seen[k])return;
+    seen[k]=1;out.push(name);
+  });
+  return out.slice(0,50);
+}
+function applyStaffNames(list){
+  var names=cleanStaffNames(list);
+  if(!names.length)return false; /* old script / no list: keep cache or fallback */
+  var changed=JSON.stringify(names)!==JSON.stringify(PEOPLE);
+  PEOPLE=names;
+  settings.staffNames=names;saveSettings(settings);
+  if(PEOPLE.indexOf(pickedName)<0){
+    pickedName=(settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0)?settings.lastName:PEOPLE[0];
+    pinEntry="";
+  }
+  renderNamePick();renderLogin();
+  if(!$("loginView").hidden)centreName(pickedName,false);
+  return changed;
+}
+function renderNamePick(){
+  var box=$("namePick");
+  box.innerHTML=PEOPLE.map(function(n){
+    return '<button type="button" data-name="'+esc(n)+'">'+esc(n)+'</button>';
+  }).join("");
+  Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
+    b.onclick=function(){selectName(b.dataset.name,true);};
+  });
+}
+
 /* ---------- sync (bookings only, via Apps Script endpoint) ---------- */
 var syncBusy=false,syncTimer=null;
 function syncStatus(m){$("syncStatus").textContent=m;}
+function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
+function effectiveSyncKey(){return ((settings.syncKey||"").trim())||DEFAULT_SYNC_KEY;}
 function syncNow(silent){
-  var url=(settings.syncUrl||"").trim();
+  var url=effectiveSyncUrl();
   if(!url){syncStatus("Sync not set up — bookings stay on this phone. Ask Abdul for the sync link.");if(!silent)toast("Add sync link below first");return Promise.resolve(false);}
   if(syncBusy)return Promise.resolve(false);
   syncBusy=true;syncStatus("Syncing…");
   return fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",key:settings.syncKey||"",bookings:bookings})})
+    body:JSON.stringify({action:"sync",role:"staff",key:effectiveSyncKey(),bookings:bookings})})
   .then(function(r){return r.json();})
   .then(function(j){
     syncBusy=false;
     if(!j||!j.ok)throw new Error((j&&j.error)||"Sync failed");
     merge(j.bookings||[]);
+    var staffChanged=Array.isArray(j.staffNames)?applyStaffNames(j.staffNames):false;
     render();
     syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
-    if(!silent)toast("Synced ✓");
+    if(!silent)toast(staffChanged?"Staff list updated ✓":"Synced ✓");
     return true;
   }).catch(function(e){
     syncBusy=false;
@@ -222,7 +272,9 @@ function syncNow(silent){
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(true);},1500);}
 
 /* ---------- PIN login (local to this phone) ---------- */
-var pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:"";
+PEOPLE=cleanStaffNames(settings.staffNames);
+if(!PEOPLE.length)PEOPLE=FALLBACK_PEOPLE.slice();
+var pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:PEOPLE[0];
 var pinEntry="",currentUser="";
 function hashPin(name,pin){
   var text="ca-booking|"+name+"|"+pin;
@@ -234,18 +286,57 @@ function hashPin(name,pin){
   var h=5381;for(var i=0;i<text.length;i++)h=((h<<5)+h+text.charCodeAt(i))>>>0;
   return Promise.resolve("fallback-"+h.toString(16));
 }
+function centreName(name,smooth){
+  var box=$("namePick"),btn=null;
+  Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){if(b.dataset.name===name)btn=b;});
+  if(!btn)return;
+  box.scrollTo({left:btn.offsetLeft-(box.clientWidth-btn.offsetWidth)/2,behavior:smooth?"smooth":"auto"});
+}
+function selectName(name,scroll){
+  if(name!==pickedName){pickedName=name;pinEntry="";}
+  renderLogin();
+  if(scroll)centreName(name,true);
+}
+function resetPin(name){
+  if(!name||!settings.pins[name]){toast("No PIN set for "+(name||"this name")+" yet");return false;}
+  if(!confirm("Reset PIN for "+name+" on this phone?\n\nNext login, "+name+" will create a new PIN. Bookings are not deleted."))return false;
+  delete settings.pins[name];saveSettings(settings);pinEntry="";
+  toast("PIN reset for "+name+" — create a new PIN at next login");
+  return true;
+}
 function renderLogin(){
   Array.prototype.forEach.call($("namePick").querySelectorAll("button"),function(b){
     b.classList.toggle("on",b.dataset.name===pickedName);
+    b.setAttribute("aria-pressed",b.dataset.name===pickedName?"true":"false");
   });
+  $("forgotPinBtn").hidden=!(pickedName&&settings.pins[pickedName]);
   $("pinDots").textContent="●".repeat(pinEntry.length)+"○".repeat(4-pinEntry.length);
   if(!pickedName)$("pinHint").textContent="Select your name, then enter your PIN.";
   else if(!settings.pins[pickedName])$("pinHint").textContent="First time for "+pickedName+": create a 4-digit PIN. Remember it — it is saved only on this phone.";
   else $("pinHint").textContent="Enter PIN for "+pickedName+".";
 }
-Array.prototype.forEach.call($("namePick").querySelectorAll("button"),function(b){
-  b.onclick=function(){pickedName=b.dataset.name;pinEntry="";renderLogin();};
-});
+(function swipeNames(){
+  var box=$("namePick"),tick=false;
+  box.addEventListener("scroll",function(){
+    if(tick)return;tick=true;
+    requestAnimationFrame(function(){
+      tick=false;
+      var centre=box.scrollLeft+box.clientWidth/2,best=null,bestDist=Infinity;
+      Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
+        var d=Math.abs((b.offsetLeft+b.offsetWidth/2)-centre);
+        if(d<bestDist){bestDist=d;best=b;}
+      });
+      if(best&&best.dataset.name!==pickedName)selectName(best.dataset.name,false);
+    });
+  },{passive:true});
+})();
+$("forgotPinBtn").onclick=function(){if(resetPin(pickedName))renderLogin();};
+$("resetPinBtn").onclick=function(){
+  if(resetPin(currentUser)){
+    currentUser="";pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:(PEOPLE.indexOf(pickedName)>=0?pickedName:PEOPLE[0]);
+    $("appView").hidden=true;$("loginView").hidden=false;renderLogin();centreName(pickedName,false);
+  }
+};
 (function buildPad(){
   var pad=$("pinPad");
   ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function(k){
@@ -279,13 +370,13 @@ function enterApp(name){
   $("loginView").hidden=true;$("appView").hidden=false;
   $("whoLabel").textContent="👤 "+name;
   $("bkDate").value=todayStr();
-  $("syncUrl").value=settings.syncUrl||"";
-  $("syncKey").value=settings.syncKey||"";
+  $("syncUrl").value=effectiveSyncUrl();
+  $("syncKey").value=effectiveSyncKey();
   hideForm();render();syncNow(true);
 }
 $("lockBtn").onclick=function(){
   currentUser="";pinEntry="";
-  $("appView").hidden=true;$("loginView").hidden=false;renderLogin();
+  $("appView").hidden=true;$("loginView").hidden=false;renderLogin();centreName(pickedName,false);
 };
 
 /* ---------- bookings UI ---------- */
@@ -338,12 +429,17 @@ $("syncSaveBtn").onclick=function(){
   if(url&&!/^https:\/\//.test(url)){toast("Paste the full https sync link");return;}
   settings.syncUrl=url;settings.syncKey=$("syncKey").value.trim();saveSettings(settings);
   toast("Sync settings saved ✓");
-  if(url)syncNow(false);else syncStatus("Sync link removed — bookings stay on this phone.");
+  if(!url)syncStatus("Using default sync link — auto sync stays on.");
+  syncNow(false);
 };
 document.addEventListener("visibilitychange",function(){
-  if(!document.hidden&&currentUser)syncNow(true);
+  if(!document.hidden)syncNow(true);
 });
+$("refreshNamesBtn").onclick=function(){syncNow(false);};
+renderNamePick();
 renderLogin();
+requestAnimationFrame(function(){centreName(pickedName,false);});
+syncNow(true); /* fetch latest staff names before login, so new staff can sign in */
 </script>
 </body>
 </html>
