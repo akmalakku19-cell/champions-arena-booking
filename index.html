@@ -148,6 +148,19 @@ header{padding:8px 0 2px}
 .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .btn.primary{display:flex}
 input,select,textarea{max-width:100%;min-width:0}
+
+/* Dashboard booked list */
+.booked-head{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 0;font-weight:900;font-size:16px}
+.booked-head small{color:var(--muted);font-weight:700;font-size:11px}
+.row .bk-main{flex:1;min-width:0}
+.row .bk-name{font-weight:900;overflow-wrap:anywhere}
+.row .bk-num{color:var(--muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.row .bk-time{flex:none;text-align:right;font-weight:900;font-size:12.5px;line-height:1.35}
+.row .bk-time small{display:block;color:var(--muted);font-weight:700}
+.bk-icons{flex:none;display:flex;gap:7px}
+.wa{flex:none;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;border:1px solid rgba(37,211,102,.65);background:rgba(37,211,102,.18)}
+.wa:active{transform:scale(.94)}
+@media(max-width:380px){.row .top{gap:7px}.call,.wa{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -192,6 +205,9 @@ input,select,textarea{max-width:100%;min-width:0}
       <button class="navbtn" id="nextDay" aria-label="Next day">›</button>
       <button class="btn ghost" id="todayBtn">Today</button>
     </div>
+    <div class="tt tt-wrap" id="timetable" aria-label="Booking timetable"></div>
+    <div class="list" id="list"></div>
+
     <button class="btn primary" id="addBtn">＋ Add booking</button>
     <div class="card" id="formCard" hidden>
       <h2>Add booking</h2>
@@ -211,9 +227,6 @@ input,select,textarea{max-width:100%;min-width:0}
         <button class="btn primary" id="saveBtn" style="flex:2;width:auto">Save booking</button>
       </div>
     </div>
-    <div class="tt tt-wrap" id="timetable" aria-label="Booking timetable"></div>
-    <div class="list" id="list"></div>
-
     <div class="card">
       <h2>⚙️ Settings</h2>
       <p class="hint">Bookings sync to Abdul's ledger automatically.</p>
@@ -249,6 +262,8 @@ function bkHours(b){var d=bkMins(b.end)-bkMins(b.start);if(d<=0)d+=1440;return M
 function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+String(mm).padStart(2,"0")+" "+ap;}
 function telHref(phone){var p=String(phone||"").trim();var digits=p.replace(/\D/g,"");if(!digits)return "";return "tel:"+(p.charAt(0)==="+"?"+":"")+digits;}
 function callLink(b){var href=telHref(b.phone);if(!href)return "";return '<a class="call" href="'+href+'" aria-label="Call '+esc(b.customer)+'" title="Call '+esc(b.customer)+'">📞</a>';}
+function waHref(phone){var d=String(phone||"").replace(/\D/g,"");if(!d)return "";if(d.length===11&&d.charAt(0)==="0")d=d.slice(1);if(d.length===10)d="91"+d;return "https://wa.me/"+d;}
+function waLink(b){var href=waHref(b.phone);if(!href)return "";return '<a class="wa" href="'+href+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(b.customer)+'" title="WhatsApp '+esc(b.customer)+'">💬</a>';}
 function bkAbs(b){var p=b.date.split("-");var base=Date.UTC(+p[0],+p[1]-1,+p[2])/60000;var s=base+bkMins(b.start);var e=base+bkMins(b.end);if(e<=s)e+=1440;return[s,e];}
 /* Booking day: 12 AM on the booking date to 12 AM next day; a night booking may continue to 6 AM next morning (e.g. 11 PM-6 AM = 7 hr, same booking date). After 6 AM a fresh booking on the next date is required. */
 function bkEndAbsMins(b){var s=bkMins(b.start),e=bkMins(b.end);return e<=s?e+1440:e;}
@@ -532,17 +547,18 @@ function renderTable(date){
 }
 function render(){
   var date=selDate();
-  var day=bookings.filter(function(b){return !b.deleted&&b.date===date;})
+  var day=bookings.filter(function(b){return !b.deleted&&b.date===date&&b.status!=="cancelled";})
     .sort(function(a,b){return bkMins(a.start)-bkMins(b.start);});
   renderTable(date);
   if(!day.length){
-    $("list").innerHTML='<div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap <b>＋ Add booking</b> or a green Free slot above.</div>';
+    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div><div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap a green Free slot above.</div>';
     return;
   }
-  $("list").innerHTML='<p class="hint" style="margin:0"><b>'+esc(fmtDate(date))+'</b></p>'+day.map(function(b){
-    return '<div class="row'+(b.status==="cancelled"?" cancelled":"")+'">'+
-      '<div class="top"><span style="flex:1;min-width:0">'+(b.sport==="Cricket"?"🏏":"⚽")+' '+esc(b.customer)+'</span><span>'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?' <small>(next morning)</small>':'')+'</span>'+callLink(b)+'</div>'+
-      '<div class="meta">'+esc(b.sport)+' · Booked by '+esc(b.bookedBy)+(b.phone?' · 📞 '+esc(b.phone):'')+(b.status==="cancelled"?' · <b>Cancelled</b>':'')+'</div></div>';
+  $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+day.map(function(b){
+    return '<div class="row"><div class="top">'+
+      '<div class="bk-main"><div class="bk-name">'+esc(b.customer)+'</div><div class="bk-num">'+(b.phone?esc(b.phone):"No number")+'</div></div>'+
+      '<div class="bk-time">'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?'<small>next morning</small>':'')+'</div>'+
+      '<div class="bk-icons">'+waLink(b)+callLink(b)+'</div></div></div>';
   }).join("");
 }
 function updateWarn(){
