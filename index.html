@@ -295,6 +295,16 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .topbar .btn,.call,.wa,.wa-follow{box-shadow:none}
 .call:before,.wa:before{display:none}
 .datebar .inp{border-radius:999px;text-align:center;font-weight:800}
+.bk-datenav{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
+.bk-datenav .navbtn{width:32px;height:36px;border-radius:999px}
+.bk-datepills{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:2px}
+.bk-datepills::-webkit-scrollbar{display:none}
+.bk-datepill{flex:none;min-width:48px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font:inherit;cursor:pointer;text-align:center;line-height:1.15}
+.bk-datepill small{display:block;font-size:9px;font-weight:800;text-transform:uppercase}
+.bk-datepill b{font-size:13px;color:var(--ink)}
+.bk-datepill.on{background:linear-gradient(135deg,#0c8a5f,#07523a);border-color:rgba(74,222,128,.55);color:#dcfce7}
+.bk-datepill.today:not(.on){border-color:rgba(217,180,95,.55)}
+.bk-swipehint{font-size:10px;color:var(--muted);text-align:center;margin:0 0 2px}
 .booked-head small{padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
 .tt-title{font-size:15px}
 .tt-date2{padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035)}
@@ -391,6 +401,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
       <button class="navbtn" id="nextDay" aria-label="Next day">›</button>
       <button class="btn ghost" id="todayBtn">Today</button>
     </div>
+    <div id="dashDateNav"></div>
     <div class="tt tt-wrap" id="timetable" aria-label="Booking timetable"></div>
     </div>
     <div id="bookingView" hidden>
@@ -1009,11 +1020,49 @@ function renderTable(date){
   el.innerHTML=html;
   Array.prototype.forEach.call(el.querySelectorAll("[data-slot]"),function(chip){
     chip.onclick=function(){
+      if(Date.now()-bkLastSwipeAt<400)return; /* swipe just changed date — don't open booking */
       showForm();
       var st=chip.dataset.slot;var eh=(bkMins(st)/60+1)%24;
       bkSetTimeValue("fStart",st);bkSetTimeValue("fEnd",String(eh).padStart(2,"0")+":00");updateWarn();
     };
   });
+}
+
+function bkGoDate(ds){$("bkDate").value=ds;render();}
+var bkLastSwipeAt=0;
+function bkDateNavHtml(date,hint){
+  var pills="";
+  for(var off=-3;off<=6;off++){
+    var ds=shiftDate(date,off),d=new Date(ds+"T12:00:00");
+    var wd=d.toLocaleDateString("en-IN",{weekday:"short"});
+    var lab=ds===todayStr()?"Today":wd;
+    pills+='<button type="button" class="bk-datepill'+(ds===date?" on":"")+(ds===todayStr()?" today":"")+'" data-bk-godate="'+ds+'" aria-label="'+esc(fmtDate(ds))+'"'+(ds===date?' aria-current="date"':'')+'><small>'+lab+'</small><b>'+d.getDate()+' '+d.toLocaleDateString("en-IN",{month:"short"})+'</b></button>';
+  }
+  return '<div class="bk-datenav"><button type="button" class="navbtn" data-bk-godate="'+shiftDate(date,-1)+'" aria-label="Previous day">‹</button><div class="bk-datepills" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn" data-bk-godate="'+shiftDate(date,1)+'" aria-label="Next day">›</button></div><p class="bk-swipehint">Swipe '+(hint||"list")+' ◀ ▶ or tap a date</p>';
+}
+function bkBindSwipe(el){
+  if(!el||el.dataset.swipeBound)return;el.dataset.swipeBound="1";
+  var sx=0,sy=0;
+  el.addEventListener("touchstart",function(e){var t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
+  el.addEventListener("touchend",function(e){
+    if(e.target.closest&&e.target.closest(".bk-datepills"))return;
+    var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){bkLastSwipeAt=Date.now();bkGoDate(shiftDate(selDate(),dx<0?1:-1));}
+  },{passive:true});
+}
+function bkBindDateNavRoot(root){
+  if(!root)return;
+  Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate]"),function(btn){
+    btn.onclick=function(){if(Date.now()-bkLastSwipeAt<400)return;bkGoDate(btn.dataset.bkGodate);};
+  });
+  var on=root.querySelector(".bk-datepill.on"),pills=root.querySelector(".bk-datepills");
+  if(on&&pills)pills.scrollLeft=Math.max(0,on.offsetLeft-(pills.clientWidth-on.offsetWidth)/2);
+}
+function bkBindDateNav(){
+  bkBindDateNavRoot($("list"));bkBindSwipe($("list"));
+  var dash=$("dashDateNav");
+  if(dash){dash.innerHTML=bkDateNavHtml(selDate(),"dashboard");bkBindDateNavRoot(dash);bkBindSwipe(dash);}
+  bkBindSwipe($("timetable"));
 }
 function render(){
   var date=selDate();
@@ -1022,10 +1071,10 @@ function render(){
   renderTable(date);
   renderAnalyst();renderNotes();
   if(!day.length){
-    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div><div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
-    return;
+    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+'<div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
+    bkBindDateNav();return;
   }
-  $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+day.map(function(b){
+  $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+day.map(function(b){
     return '<div class="row'+(b.status==="cancelled"?" cancelled":"")+'"><div class="top">'+
       '<div class="bk-main"><div class="bk-name">'+esc(b.customer)+'</div><div class="bk-num">'+(b.phone?esc(b.phone):"No number")+'</div></div>'+
       '<div class="bk-time">'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?'<small>next morning</small>':'')+'</div>'+
@@ -1036,6 +1085,7 @@ function render(){
         :'<button class="btn ghost" data-cancel="'+esc(b.id)+'">Cancel booking</button>')+
       '</div></div>';
   }).join("");
+  bkBindDateNav();
   Array.prototype.forEach.call($("list").querySelectorAll("[data-edit]"),function(btn){
     btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.edit;})[0];if(b)showForm(b);};
   });
