@@ -49,6 +49,9 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 .list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .row{border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:linear-gradient(160deg,var(--panel2),var(--panel))}
 .row.cancelled{opacity:.55}
+.row .acts{display:flex;gap:8px;margin-top:9px}
+.row .acts .btn{flex:1;min-height:34px;padding:6px 10px;font-size:12px}
+.btn.redb{color:#ffb4ae;border-color:rgba(240,118,111,.55)}
 .row .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
 .call{flex:none;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;border:1px solid rgba(52,211,153,.55);background:rgba(16,185,129,.16)}
 .call:active{transform:scale(.94)}
@@ -312,6 +315,15 @@ function conflicts(cand){
     var o=bkAbs(b);return c[0]<o[1]&&o[0]<c[1];
   });
 }
+function bkWins(c,cur){
+  if(!cur)return true;
+  if(c.updatedAt!==cur.updatedAt)return c.updatedAt>cur.updatedAt;
+  /* same timestamp: delete beats cancel beats confirmed, so a
+     cancel/delete is never lost to an equal-time confirmed copy */
+  var rank=function(b){return b.deleted?2:(b.status==="cancelled"?1:0);};
+  return rank(c)>rank(cur);
+}
+function bkTouch(b){b.updatedAt=Math.max(Date.now(),(Number(b.updatedAt)||0)+1);}
 function merge(remote){
   if(!Array.isArray(remote))return false;
   var map={},changed=false;
@@ -319,7 +331,7 @@ function merge(remote){
   remote.forEach(function(r){
     var c=clean(r);if(!c||!c.customer)return;
     var cur=map[c.id];
-    if(!cur||c.updatedAt>cur.updatedAt){map[c.id]=c;changed=true;}
+    if(bkWins(c,cur)){map[c.id]=c;changed=true;}
   });
   if(changed){bookings=Object.keys(map).map(function(k){return map[k];});saveBookings();}
   return changed;
@@ -362,16 +374,16 @@ function renderNamePick(){
 }
 
 /* ---------- sync (bookings only, via Apps Script endpoint) ---------- */
-var syncBusy=false,syncTimer=null;
+var syncBusy=false,syncTimer=null,syncPending=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
 function effectiveSyncKey(){return ((settings.syncKey||"").trim())||DEFAULT_SYNC_KEY;}
 function syncNow(silent){
   var url=effectiveSyncUrl();
   if(!url){syncStatus("Sync unavailable — bookings stay on this phone. Tell Abdul.");if(!silent)toast("Sync unavailable — tell Abdul");return Promise.resolve(false);}
-  if(syncBusy)return Promise.resolve(false);
+  if(syncBusy){syncPending=true;return Promise.resolve(false);}
   syncBusy=true;syncStatus("Syncing…");
-  return fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+  return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
     body:JSON.stringify({action:"sync",role:"staff",key:effectiveSyncKey(),bookings:bookings})})
   .then(function(r){return r.json();})
   .then(function(j){
@@ -382,11 +394,13 @@ function syncNow(silent){
     render();
     syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
     if(!silent)toast(staffChanged?"Staff list updated ✓":"Synced ✓");
+    if(syncPending){syncPending=false;syncNow(true);}
     return true;
   }).catch(function(e){
     syncBusy=false;
     syncStatus("Sync failed ("+e.message+") — booking safe on this phone, tap Sync to retry.");
     if(!silent)toast("Sync failed — saved on phone");
+    if(syncPending){syncPending=false;setTimeout(function(){syncNow(true);},4000);}
     return false;
   });
 }
@@ -544,8 +558,20 @@ function render(){
     return '<div class="row"><div class="top">'+
       '<div class="bk-main"><div class="bk-name">'+esc(b.customer)+'</div><div class="bk-num">'+(b.phone?esc(b.phone):"No number")+'</div></div>'+
       '<div class="bk-time">'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?'<small>next morning</small>':'')+'</div>'+
-      '<div class="bk-icons">'+waLink(b)+callLink(b)+'</div></div></div>';
+      '<div class="bk-icons">'+waLink(b)+callLink(b)+'</div></div>'+
+      '<div class="acts"><button class="btn ghost" data-cancel="'+esc(b.id)+'">Cancel booking</button>'+
+      '<button class="btn redb" data-del="'+esc(b.id)+'">Delete</button></div></div>';
   }).join("");
+  Array.prototype.forEach.call($("list").querySelectorAll("[data-cancel]"),function(btn){
+    btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.cancel;})[0];if(!b)return;
+      if(!confirm("Cancel booking?\n\n"+b.customer+" "+bkFmtTime(b.start)+" – "+bkFmtTime(b.end)+" on "+fmtDate(b.date)+"\nThe slot becomes free."))return;
+      b.status="cancelled";bkTouch(b);saveBookings();render();toast("Booking cancelled");syncNow(true);};
+  });
+  Array.prototype.forEach.call($("list").querySelectorAll("[data-del]"),function(btn){
+    btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.del;})[0];if(!b)return;
+      if(!confirm("Delete booking?\n\n"+b.customer+" on "+fmtDate(b.date)+"\nIt will also be removed from Abdul's ledger on sync."))return;
+      b.deleted=true;bkTouch(b);saveBookings();render();toast("Booking deleted");syncNow(true);};
+  });
 }
 function updateWarn(){
   var cand={date:selDate(),start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
@@ -598,13 +624,14 @@ $("saveBtn").onclick=function(){
   if(verr){toast(verr);updateWarn();return;}
   var conf=conflicts(b);
   if(conf.length&&!confirm("⚠️ Time clash with "+conf[0].customer+" ("+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end)+"). Save anyway?"))return;
-  bookings.push(b);saveBookings();hideForm();render();setTab("booking");scheduleSync();
+  bookings.push(b);saveBookings();hideForm();render();setTab("booking");syncNow(true);
   toast("Booking added ✓");
 };
 $("syncBtn").onclick=function(){syncNow(false);};
 document.addEventListener("visibilitychange",function(){
   if(!document.hidden)syncNow(true);
 });
+setInterval(function(){if(!document.hidden)syncNow(true);},30000);
 $("refreshNamesBtn").onclick=function(){syncNow(false);};
 renderNamePick();
 renderLogin();
