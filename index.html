@@ -161,6 +161,20 @@ input,select,textarea{max-width:100%;min-width:0}
 .wa{flex:none;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;border:1px solid rgba(37,211,102,.65);background:rgba(37,211,102,.18)}
 .wa:active{transform:scale(.94)}
 @media(max-width:380px){.row .top{gap:7px}.call,.wa{width:34px;height:34px}}
+
+/* Bottom nav tabs: Dashboard | + | Booking */
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.appnav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);z-index:40;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(5,10,7,.94);border-top:1px solid rgba(52,211,153,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.appnav button{border:0;background:transparent;color:#93a89a;border-radius:14px;padding:7px 4px;font-size:12px;font-weight:800;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;cursor:pointer;min-width:0}
+.appnav button .ni{font-size:20px;line-height:1}
+.appnav button.on{background:rgba(16,185,129,.16);color:var(--th2);box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+.appnav button:active{transform:scale(.96)}
+.appnav .nav-add{min-height:52px;padding:0 10px;background:transparent;box-shadow:none}
+.appnav .nav-plus{width:56px;height:56px;margin-top:-26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;line-height:1;color:#fff;background:linear-gradient(135deg,#10b981,#065f46);border:3px solid rgba(5,10,7,.94);box-shadow:0 12px 28px rgba(16,185,129,.35)}
+.appnav .nav-add.on .nav-plus{box-shadow:0 0 0 2px rgba(232,194,106,.8),0 12px 28px rgba(16,185,129,.35)}
+.toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+#bookingView .list{margin-top:2px}
+#addView .card{margin-top:12px}
 </style>
 </head>
 <body>
@@ -199,6 +213,7 @@ input,select,textarea{max-width:100%;min-width:0}
       <button class="btn ghost" id="lockBtn">Lock</button>
     </div>
     <p class="hint" id="syncStatus"></p>
+    <div id="dashView">
     <div class="datebar">
       <button class="navbtn" id="prevDay" aria-label="Previous day">‹</button>
       <input class="inp" type="date" id="bkDate" aria-label="Booking date">
@@ -206,11 +221,14 @@ input,select,textarea{max-width:100%;min-width:0}
       <button class="btn ghost" id="todayBtn">Today</button>
     </div>
     <div class="tt tt-wrap" id="timetable" aria-label="Booking timetable"></div>
-    <div class="list" id="list"></div>
-
-    <button class="btn primary" id="addBtn">＋ Add booking</button>
+    </div>
+    <div id="bookingView" hidden>
+      <div class="list" id="list"></div>
+    </div>
+    <div id="addView" hidden>
     <div class="card" id="formCard" hidden>
       <h2>Add booking</h2>
+      <p class="hint" id="formDateHint"></p>
       <label class="fl" for="fCustomer">Customer name</label>
       <input class="inp" id="fCustomer" type="text" placeholder="Customer / team name" autocomplete="off">
       <label class="fl" for="fPhone">Phone (optional)</label>
@@ -234,6 +252,12 @@ input,select,textarea{max-width:100%;min-width:0}
       <p class="hint">Reset PIN clears your PIN on this phone only — next login you create a new one.</p>
       <p class="hint">Add to home screen: Safari → Share → Add to Home Screen.</p>
     </div>
+    </div>
+    <nav class="appnav" aria-label="Booking tabs">
+      <button type="button" id="navDash" class="on" aria-selected="true"><span class="ni">▦</span>Dashboard</button>
+      <button type="button" id="navAdd" class="nav-add" aria-label="Add booking" aria-selected="false"><span class="nav-plus">＋</span></button>
+      <button type="button" id="navBooking" aria-selected="false"><span class="ni">📋</span>Booking</button>
+    </nav>
   </section>
 </div>
 <div class="toast" id="toast"></div>
@@ -478,7 +502,7 @@ function enterApp(name){
   $("loginView").hidden=true;$("appView").hidden=false;
   $("whoLabel").textContent="👤 "+name;
   $("bkDate").value=todayStr();
-  hideForm();render();syncNow(true);
+  hideForm();currentTab="dash";prevTab="dash";applyTab();render();syncNow(true);
 }
 $("lockBtn").onclick=function(){
   currentUser="";pinEntry="";
@@ -536,13 +560,11 @@ function renderTable(date){
       showForm();
       var st=chip.dataset.slot;var eh=(bkMins(st)/60+1)%24;
       $("fStart").value=st;$("fEnd").value=String(eh).padStart(2,"0")+":00";updateWarn();
-      $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
     };
   });
   var nb=el.querySelector("[data-night]");
   if(nb)nb.onclick=function(){
     showForm();$("fStart").value="23:00";$("fEnd").value="06:00";updateWarn();
-    $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
   };
 }
 function render(){
@@ -551,7 +573,7 @@ function render(){
     .sort(function(a,b){return bkMins(a.start)-bkMins(b.start);});
   renderTable(date);
   if(!day.length){
-    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div><div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap a green Free slot above.</div>';
+    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div><div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
     return;
   }
   $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+day.map(function(b){
@@ -569,14 +591,37 @@ function updateWarn(){
   if(conf.length){w.textContent="⚠️ Time clash with "+conf.map(function(c){return c.customer+" ("+bkFmtTime(c.start)+" – "+bkFmtTime(c.end)+")";}).join(", ")+". Check before saving.";w.classList.add("on");}
   else{w.textContent="";w.classList.remove("on");}
 }
-function showForm(){$("formCard").hidden=false;updateWarn();setTimeout(function(){$("fCustomer").focus();},60);}
+var currentTab="dash",prevTab="dash";
+function applyTab(){
+  $("dashView").hidden=currentTab!=="dash";
+  $("bookingView").hidden=currentTab!=="booking";
+  $("addView").hidden=currentTab!=="add";
+  [["navDash","dash"],["navAdd","add"],["navBooking","booking"]].forEach(function(pair){
+    var b=$(pair[0]),on=currentTab===pair[1];
+    b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");
+  });
+}
+function setTab(tab){
+  if(tab==="add"){showForm();return;}
+  currentTab=tab;applyTab();window.scrollTo(0,0);
+}
+function showForm(){
+  if(currentTab!=="add")prevTab=currentTab;
+  currentTab="add";applyTab();
+  $("formCard").hidden=false;
+  $("formDateHint").textContent="Booking for "+fmtDate(selDate())+" — change the date on the Dashboard tab.";
+  updateWarn();window.scrollTo(0,0);
+  setTimeout(function(){$("fCustomer").focus();},60);
+}
 function hideForm(){$("formCard").hidden=true;$("fCustomer").value="";$("fPhone").value="";}
-$("addBtn").onclick=showForm;
-$("formCancel").onclick=hideForm;
-$("bkDate").onchange=function(){hideForm();render();};
-$("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);hideForm();render();};
-$("nextDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),1);hideForm();render();};
-$("todayBtn").onclick=function(){$("bkDate").value=todayStr();hideForm();render();};
+$("navDash").onclick=function(){setTab("dash");};
+$("navAdd").onclick=function(){setTab("add");};
+$("navBooking").onclick=function(){setTab("booking");};
+$("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
+$("bkDate").onchange=function(){render();};
+$("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);render();};
+$("nextDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),1);render();};
+$("todayBtn").onclick=function(){$("bkDate").value=todayStr();render();};
 $("fStart").onchange=updateWarn;$("fEnd").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
@@ -589,7 +634,7 @@ $("saveBtn").onclick=function(){
   if(verr){toast(verr);updateWarn();return;}
   var conf=conflicts(b);
   if(conf.length&&!confirm("⚠️ Time clash with "+conf[0].customer+" ("+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end)+"). Save anyway?"))return;
-  bookings.push(b);saveBookings();hideForm();render();scheduleSync();
+  bookings.push(b);saveBookings();hideForm();render();setTab("booking");scheduleSync();
   toast("Booking added ✓");
 };
 $("syncBtn").onclick=function(){syncNow(false);};
