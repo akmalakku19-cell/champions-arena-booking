@@ -304,6 +304,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .bk-datepill b{font-size:13px;color:var(--ink)}
 .bk-datepill.on{background:linear-gradient(135deg,#0c8a5f,#07523a);border-color:rgba(74,222,128,.55);color:#dcfce7}
 .bk-datepill.today:not(.on){border-color:rgba(217,180,95,.55)}
+.bk-filter{display:flex;gap:6px;margin:4px 0 8px}.bk-filter button{flex:1;padding:6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.bk-filter button.on{background:linear-gradient(135deg,#0c8a5f,#07523a);color:#fff;border-color:rgba(74,222,128,.55)}
 .bk-swipehint{font-size:10px;color:var(--muted);text-align:center;margin:0 0 2px}
 .booked-head small{padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
 .tt-title{font-size:15px}
@@ -1028,6 +1029,10 @@ function renderTable(date){
   });
 }
 
+var bkListFilter="current";
+function bkFilterHtml(){return '<div class="bk-filter" role="group" aria-label="Booking filter">'+[["current","Current"],["cancelled","Cancelled"],["all","All"]].map(function(x){return '<button type="button" data-bk-filter="'+x[0]+'" class="'+(bkListFilter===x[0]?"on":"")+'" aria-pressed="'+(bkListFilter===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';}
+function bkBindFilter(root){if(!root)return;Array.prototype.forEach.call(root.querySelectorAll("[data-bk-filter]"),function(b){b.onclick=function(){bkListFilter=b.dataset.bkFilter;render();};});}
+function bkApplyFilter(day){return day.filter(function(b){return bkListFilter==="all"||(bkListFilter==="cancelled"?b.status==="cancelled":b.status!=="cancelled");});}
 function bkGoDate(ds){$("bkDate").value=ds;render();}
 var bkLastSwipeAt=0;
 function bkDateNavHtml(date,hint){
@@ -1059,7 +1064,7 @@ function bkBindDateNavRoot(root){
   if(on&&pills)pills.scrollLeft=Math.max(0,on.offsetLeft-(pills.clientWidth-on.offsetWidth)/2);
 }
 function bkBindDateNav(){
-  bkBindDateNavRoot($("list"));bkBindSwipe($("list"));
+  bkBindDateNavRoot($("list"));bkBindFilter($("list"));bkBindSwipe($("list"));
   var dash=$("dashDateNav");
   if(dash){dash.innerHTML=bkDateNavHtml(selDate(),"dashboard");bkBindDateNavRoot(dash);bkBindSwipe(dash);}
   bkBindSwipe($("timetable"));
@@ -1070,11 +1075,12 @@ function render(){
     .sort(function(a,b){return bkMins(a.start)-bkMins(b.start);});
   renderTable(date);
   renderAnalyst();renderNotes();
+  day=bkApplyFilter(day);
   if(!day.length){
-    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+'<div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
+    $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+bkFilterHtml()+'<div class="empty">No '+(bkListFilter==="cancelled"?"cancelled ":bkListFilter==="current"?"current ":"")+'bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
     bkBindDateNav();return;
   }
-  $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+day.map(function(b){
+  $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+bkDateNavHtml(date)+bkFilterHtml()+day.map(function(b){
     return '<div class="row'+(b.status==="cancelled"?" cancelled":"")+'"><div class="top">'+
       '<div class="bk-main"><div class="bk-name">'+esc(b.customer)+'</div><div class="bk-num">'+(b.phone?esc(b.phone):"No number")+'</div></div>'+
       '<div class="bk-time">'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?'<small>next morning</small>':'')+'</div>'+
