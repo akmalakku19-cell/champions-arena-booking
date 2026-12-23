@@ -396,12 +396,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
     </div>
     <p class="hint" id="syncStatus"></p>
     <div id="dashView">
-    <div class="datebar">
-      <button class="navbtn" id="prevDay" aria-label="Previous day">‹</button>
-      <input class="inp" type="date" id="bkDate" aria-label="Booking date">
-      <button class="navbtn" id="nextDay" aria-label="Next day">›</button>
-      <button class="btn ghost" id="todayBtn">Today</button>
-    </div>
+    <input type="hidden" id="bkDate" aria-label="Booking date">
     <div id="dashDateNav"></div>
     <div class="tt tt-wrap" id="timetable" aria-label="Booking timetable"></div>
     </div>
@@ -1165,9 +1160,7 @@ $("noteAddBtn").onclick=function(){
 };
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
-$("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);render();};
-$("nextDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),1);render();};
-$("todayBtn").onclick=function(){$("bkDate").value=todayStr();render();};
+
 bkInitTimeSelects("fStart","fEnd",updateWarn);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
