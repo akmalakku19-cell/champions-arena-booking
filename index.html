@@ -86,6 +86,8 @@ input[type="time"].inp,input[type="date"].inp{-webkit-appearance:none;appearance
 .tt-slot .who b{color:var(--ink)}
 .tt-slot .call{width:30px;height:30px;font-size:14px}
 .tt-slot.free{cursor:pointer}
+.tt-night{padding:8px 12px;font-weight:800;font-size:12px;color:#f5c86b;background:rgba(245,200,107,.08);border-bottom:1px solid rgba(255,255,255,.06)}
+.tt-sub{flex-basis:100%;font-weight:600;font-size:11px;color:var(--muted)}
 @media(max-width:380px){.tt-slot{grid-template-columns:92px 56px minmax(0,1fr) auto;gap:6px;padding:7px 8px}}
 
 </style>
@@ -190,6 +192,10 @@ function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM
 function telHref(phone){var p=String(phone||"").trim();var digits=p.replace(/\D/g,"");if(!digits)return "";return "tel:"+(p.charAt(0)==="+"?"+":"")+digits;}
 function callLink(b){var href=telHref(b.phone);if(!href)return "";return '<a class="call" href="'+href+'" aria-label="Call '+esc(b.customer)+'" title="Call '+esc(b.customer)+'">📞</a>';}
 function bkAbs(b){var p=b.date.split("-");var base=Date.UTC(+p[0],+p[1]-1,+p[2])/60000;var s=base+bkMins(b.start);var e=base+bkMins(b.end);if(e<=s)e+=1440;return[s,e];}
+/* Booking day: 12 AM on the booking date to 12 AM next day; a night booking may continue to 6 AM next morning (e.g. 11 PM-6 AM = 7 hr, same booking date). After 6 AM a fresh booking on the next date is required. */
+function bkEndAbsMins(b){var s=bkMins(b.start),e=bkMins(b.end);return e<=s?e+1440:e;}
+function bkValidate(b){if(bkEndAbsMins(b)>1800)return "Booking can go only till 6:00 AM next morning. Book till 6 AM, then make a fresh booking from 6 AM on the next date.";return "";}
+function bkIsNight(b){return bkMins(b.end)<=bkMins(b.start);}
 function clean(x){
   if(!x||typeof x!=="object")return null;
   var b={id:String(x.id||uid()),
@@ -416,19 +422,21 @@ function renderTable(date){
   var p=date.split("-");var base=Date.UTC(+p[0],+p[1]-1,+p[2])/60000;
   var active=bookings.filter(function(b){return !b.deleted&&b.status!=="cancelled";});
   var rows="";
-  for(var h=6;h<27;h++){
+  for(var h=0;h<30;h++){
+    if(h===24)rows+='<div class="tt-night">🌙 Night continuation · 12 AM–6 AM next morning · same booking date ('+esc(fmtDate(date))+')</div>';
     var s=base+h*60,e=s+60,hit=null;
     for(var i=0;i<active.length;i++){var a=bkAbs(active[i]);if(s<a[1]&&a[0]<e){hit=active[i];break;}}
     if(hit){
       rows+='<div class="tt-slot booked"><span class="t">'+slotLabel(h)+'</span><span class="st">Booked</span><span class="who"><b>'+esc(hit.customer)+'</b> · '+esc(hit.sport)+'</span>'+callLink(hit)+'</div>';
     }else{
       var start=String(h%24).padStart(2,"0")+":00";
-      rows+='<div class="tt-slot free" data-slot="'+start+'" title="Tap to add booking at this time"><span class="t">'+slotLabel(h)+'</span><span class="st">Free</span><span class="who">Tap to book</span><span></span></div>';
+      rows+='<div class="tt-slot free" data-slot="'+start+'" data-next="'+(h>=24?1:0)+'" title="Tap to add booking at this time"><span class="t">'+slotLabel(h)+'</span><span class="st">Free</span><span class="who">'+(h>=24?"Tap to book next morning":"Tap to book")+'</span><span></span></div>';
     }
   }
-  el.innerHTML='<div class="tt-head">🗓 Timetable · '+esc(fmtDate(date))+'<span class="tt-legend"><span><span class="tt-dot free"></span>Free</span><span><span class="tt-dot booked"></span>Booked</span></span></div>'+rows;
+  el.innerHTML='<div class="tt-head">🗓 Timetable · '+esc(fmtDate(date))+'<span class="tt-legend"><span><span class="tt-dot free"></span>Free</span><span><span class="tt-dot booked"></span>Booked</span></span><span class="tt-sub">Booking day 12 AM – 12 AM next day · night booking can continue till 6 AM next morning</span></div>'+rows;
   Array.prototype.forEach.call(el.querySelectorAll("[data-slot]"),function(row){
     row.onclick=function(){
+      if(row.dataset.next==="1"){$("bkDate").value=shiftDate(date,1);render();toast("Next morning — booking date "+fmtDate(selDate()));}
       showForm();
       var st=row.dataset.slot;var eh=(bkMins(st)/60+1)%24;
       $("fStart").value=st;$("fEnd").value=String(eh).padStart(2,"0")+":00";updateWarn();
@@ -447,13 +455,15 @@ function render(){
   }
   $("list").innerHTML='<p class="hint" style="margin:0"><b>'+esc(fmtDate(date))+'</b></p>'+day.map(function(b){
     return '<div class="row'+(b.status==="cancelled"?" cancelled":"")+'">'+
-      '<div class="top"><span style="flex:1;min-width:0">'+(b.sport==="Cricket"?"🏏":"⚽")+' '+esc(b.customer)+'</span><span>'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+'</span>'+callLink(b)+'</div>'+
+      '<div class="top"><span style="flex:1;min-width:0">'+(b.sport==="Cricket"?"🏏":"⚽")+' '+esc(b.customer)+'</span><span>'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?' <small>(next morning)</small>':'')+'</span>'+callLink(b)+'</div>'+
       '<div class="meta">'+esc(b.sport)+' · Booked by '+esc(b.bookedBy)+(b.phone?' · 📞 '+esc(b.phone):'')+(b.status==="cancelled"?' · <b>Cancelled</b>':'')+'</div></div>';
   }).join("");
 }
 function updateWarn(){
   var cand={date:selDate(),start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
-  var conf=conflicts(cand),w=$("warn");
+  var w=$("warn"),verr=bkValidate(cand);
+  if(verr){w.textContent="⚠️ "+verr;w.classList.add("on");return;}
+  var conf=conflicts(cand);
   if(conf.length){w.textContent="⚠️ Time clash with "+conf.map(function(c){return c.customer+" ("+bkFmtTime(c.start)+" – "+bkFmtTime(c.end)+")";}).join(", ")+". Check before saving.";w.classList.add("on");}
   else{w.textContent="";w.classList.remove("on");}
 }
@@ -473,6 +483,8 @@ $("saveBtn").onclick=function(){
     sport:$("fSport").value,start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00",
     bookedBy:currentUser,status:"confirmed",deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   b.hours=bkHours(b);
+  var verr=bkValidate(b);
+  if(verr){toast(verr);updateWarn();return;}
   var conf=conflicts(b);
   if(conf.length&&!confirm("⚠️ Time clash with "+conf[0].customer+" ("+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end)+"). Save anyway?"))return;
   bookings.push(b);saveBookings();hideForm();render();scheduleSync();
