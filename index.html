@@ -403,9 +403,74 @@ var toastT=null;
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on");},2600);}
 
 function loadSettings(){try{return JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){return{};}}
-function saveSettings(s){try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}}
+var SESSION_KEY="championsArenaStaffSession.v1";
+var cachedSession=null,sessionGen=0;
+function normalizeSession(raw){
+  if(!raw||typeof raw!=="object"||!raw.token||!raw.username)return null;
+  var exp=Number(raw.expiresAt)||0;
+  if(exp&&exp<100000000000)exp*=1000; /* tolerate seconds-based expiry */
+  return {token:String(raw.token),expiresAt:exp,username:String(raw.username),
+    name:String(raw.name||raw.linkedStaffName||raw.username),email:String(raw.email||""),
+    mustChangePassword:!!raw.mustChangePassword,invalid:!!raw.invalid};
+}
+function idbSession(mode,value){
+  return new Promise(function(resolve){
+    try{
+      if(!window.indexedDB)return resolve(null);
+      var req=indexedDB.open("ca-staff-auth",1);
+      req.onupgradeneeded=function(){req.result.createObjectStore("kv");};
+      req.onerror=function(){resolve(null);};
+      req.onsuccess=function(){
+        var db=req.result;
+        try{
+          var tx=db.transaction("kv",mode==="get"?"readonly":"readwrite"),store=tx.objectStore("kv"),r;
+          if(mode==="get")r=store.get("session");
+          else if(mode==="put")r=store.put(value,"session");
+          else r=store.delete("session");
+          r.onsuccess=function(){resolve(r.result||null);db.close();};
+          r.onerror=function(){resolve(null);db.close();};
+        }catch(e){resolve(null);db.close();}
+      };
+    }catch(e){resolve(null);}
+  });
+}
+function persistSession(sess){
+  cachedSession=normalizeSession(sess);
+  if(!cachedSession)return null;
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify(cachedSession));}catch(e){}
+  settings.session=cachedSession; /* legacy copy for rollback compat */
+  try{localStorage.setItem(SKEY,JSON.stringify(settings));}catch(e){}
+  idbSession("put",cachedSession);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  return cachedSession;
+}
+function loadStoredSession(){
+  if(cachedSession)return cachedSession;
+  var raw=null;
+  try{raw=JSON.parse(localStorage.getItem(SESSION_KEY));}catch(e){}
+  cachedSession=normalizeSession(raw)||normalizeSession(settings.session);
+  if(cachedSession)persistSession(cachedSession); /* migrate legacy settings.session */
+  return cachedSession;
+}
+function clearStoredSession(){ /* ONLY explicit Logout calls this */
+  sessionGen++;cachedSession=null;
+  try{localStorage.removeItem(SESSION_KEY);}catch(e){}
+  settings.session=null;
+  try{localStorage.setItem(SKEY,JSON.stringify(settings));}catch(e){}
+  idbSession("delete");
+}
+function saveSettings(s){
+  /* Never let a settings write wipe the login session. */
+  var sess=cachedSession||normalizeSession(s&&s.session);
+  if(sess)s.session=sess;
+  try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}
+  if(sess){try{localStorage.setItem(SESSION_KEY,JSON.stringify(sess));}catch(e){}}
+}
 var settings=loadSettings();
-delete settings.pins;delete settings.lastName;delete settings.staffNames;saveSettings(settings); /* PIN login removed */
+if("pins" in settings||"lastName" in settings||"staffNames" in settings){
+  delete settings.pins;delete settings.lastName;delete settings.staffNames;saveSettings(settings);
+} /* PIN login removed; session untouched */
+loadStoredSession();
 
 function bkMins(t){var p=String(t).split(":");return (+p[0])*60+(+p[1]||0);}
 function bkHours(b){var d=bkMins(b.end)-bkMins(b.start);if(d<=0)d+=1440;return Math.round(d/60*100)/100;}
@@ -628,7 +693,7 @@ function renderNotes(){
 var syncBusy=false,syncTimer=null,syncPending=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
-function authSession(){return settings.session&&settings.session.token?settings.session:null;}
+function authSession(){var s=loadStoredSession();return s&&!s.invalid?s:null;}
 function syncNow(silent){
   var url=effectiveSyncUrl(),sess=authSession();
   if(!sess){syncStatus("Login required — bookings sync only for approved staff.");return Promise.resolve(false);}
@@ -681,9 +746,10 @@ function authPost(payload){
     .then(function(r){return r.json();});
 }
 function saveSession(j){
-  settings.session={token:j.token,expiresAt:j.expiresAt,username:j.user.username,
-    name:j.user.linkedStaffName||j.user.name,email:j.user.email};
-  saveSettings(settings);
+  sessionGen++;
+  return persistSession({token:j.token,expiresAt:j.expiresAt,username:j.user.username,
+    name:j.user.linkedStaffName||j.user.name,email:j.user.email,
+    mustChangePassword:!!j.user.mustChangePassword,invalid:false});
 }
 function enterApp(user){
   currentUsername=user.username;
@@ -694,10 +760,13 @@ function enterApp(user){
   $("bkDate").value=todayStr();
   hideForm();currentTab="dash";prevTab="dash";applyTab();render();syncNow(true);
 }
-function forceLogout(message){
-  settings.session=null;saveSettings(settings);
+function forceLogout(message,explicitLogout){
+  if(explicitLogout)clearStoredSession();
+  else if(cachedSession&&message){cachedSession.invalid=true;persistSession(cachedSession);}
   currentUser="";currentUsername="";
   $("appView").hidden=true;$("loginView").hidden=false;showAuth("login");
+  var sess=loadStoredSession();
+  if(sess&&sess.username)$("loginUsername").value=sess.username;
   if(message){authMsg(message);toast(message);}
 }
 $("loginForm").addEventListener("submit",function(e){
@@ -732,7 +801,7 @@ $("signupForm").addEventListener("submit",function(e){
   }).catch(function(){ $("signupBtn").disabled=false;authMsg("Network error — try again."); });
 });
 function doChangePassword(current,next,btn,done){
-  if(!authSession()){forceLogout("Login again.");return;}
+  if(!authSession()){forceLogout("Login again.");return;} /* keeps stored session */
   if(!current||!next||next.length<8){toast("New password must be at least 8 characters");return;}
   if(btn)btn.disabled=true;
   authPost({action:"changePassword",token:authSession().token,currentPassword:current,newPassword:next}).then(function(j){
@@ -753,20 +822,48 @@ $("changePwSettingsBtn").onclick=function(){
   });
 };
 $("lockBtn").onclick=function(){
-  var sess=authSession();
+  var sess=loadStoredSession();
   if(sess)authPost({action:"logout",token:sess.token}).catch(function(){});
-  forceLogout("Logged out.");
+  forceLogout("Logged out.",true);
 };
-/* Restore approved session on reopen; expired session goes back to login. */
-(function restoreSession(){
-  var sess=authSession();
-  if(sess&&Number(sess.expiresAt)>Date.now()){
+/* Restore session on reopen: enter app immediately from stored token+user,
+   then syncNow() inside enterApp validates with the server in the background.
+   A network failure keeps the user logged in; only a definitive AUTH /
+   NOT_APPROVED reply returns to the login screen (token kept, marked invalid),
+   and only the Logout button erases the stored session. */
+function restoreSession(){
+  var sess=loadStoredSession();
+  if(sess&&!sess.invalid&&sess.token&&sess.username){
+    if(sess.mustChangePassword){
+      $("loginView").hidden=false;$("appView").hidden=true;
+      showAuth("change");authMsg("Set your new password to continue.");
+      return true;
+    }
     enterApp({username:sess.username,name:sess.name,linkedStaffName:sess.name,email:sess.email});
-  }else{
-    if(sess){settings.session=null;saveSettings(settings);}
-    showAuth("login");
+    return true;
   }
+  if(sess&&sess.username)$("loginUsername").value=sess.username;
+  showAuth("login");
+  return false;
+}
+(function initSession(){
+  var gen=sessionGen;
+  if(restoreSession())return;
+  /* localStorage may have been evicted (iOS PWA) — try the IndexedDB mirror. */
+  idbSession("get").then(function(raw){
+    if(gen!==sessionGen)return; /* user logged in/out meanwhile */
+    var sess=normalizeSession(raw);
+    if(sess&&!sess.invalid){persistSession(sess);restoreSession();}
+  });
 })();
+window.addEventListener("pageshow",function(){
+  if(!$("appView").hidden)return;
+  var sess=loadStoredSession();
+  if(sess&&!sess.invalid&&!sess.mustChangePassword)restoreSession();
+});
+window.addEventListener("pagehide",function(){
+  if(cachedSession)persistSession(cachedSession); /* flush before close */
+});
 
 /* ---------- bookings UI ---------- */
 function selDate(){return $("bkDate").value||todayStr();}
