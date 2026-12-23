@@ -235,6 +235,84 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
 .head-ic{display:flex;align-items:center;gap:8px}
 .head-ic .ic{color:var(--gold)}
 @media(max-width:380px){.appnav button .ni{width:34px;height:28px}.appnav button .ni .ic{width:18px;height:18px}.call .ic,.wa .ic{width:17px;height:17px}}
+/* Compact minimal dark — same layout, smaller feel */
+:root{--ink:#edf4ef;--muted:#93a89a;--line:rgba(255,255,255,.09);--panel:#0a140e;--panel2:#0e1d13;--th:#0e9f6e;--th2:#2fbf8f;--gold:#d9b45f}
+body{font-size:13px;background:linear-gradient(180deg,#040605,#07100a 45%) fixed,#040605;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:520px;padding:calc(10px + env(safe-area-inset-top,0px)) 11px 12px}
+header{padding:5px 0 1px}.kicker{font-size:9px}h1{font-size:24px;margin:3px 0 1px}.sub{font-size:11px}
+.install-card{gap:9px;margin-top:9px;padding:9px;border-radius:13px}.install-card img{width:38px;height:38px;border-radius:10px}.install-card .it b{font-size:13px}.install-card .it span{font-size:11px;line-height:1.35}
+.card{border-radius:13px;padding:11px;margin-top:9px;background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015)),linear-gradient(160deg,var(--panel2),var(--panel));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.card h2{font-size:14px;margin-bottom:6px}.hint{font-size:11px;line-height:1.45}
+.btn{min-height:32px;padding:6px 11px;font-size:12px;border-color:rgba(47,191,143,.42)}
+.btn.primary{background:linear-gradient(135deg,#0c8a5f,#07523a)}
+.inp{min-height:34px;padding:7px 9px;border-radius:9px;font-size:13px;background:rgba(255,255,255,.035)}
+label.fl{font-size:11px;margin:8px 0 3px}
+.topbar{gap:6px;margin-top:9px;padding:4px 4px 4px 11px;background:rgba(4,12,8,.92)}
+.topbar .btn{height:29px;min-height:29px;padding:0 10px;font-size:11.5px;gap:5px}
+.topbar .who{font-size:13px}
+.datebar{gap:6px;margin:9px 0}.datebar .btn{height:32px;min-height:32px;padding:0 11px}.navbtn{width:32px;height:32px;border-radius:9px;font-size:15px}
+.list{gap:7px;margin-top:9px}
+.row{border-radius:11px;padding:9px 10px;background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.012)),linear-gradient(160deg,var(--panel2),var(--panel))}
+.row .meta{font-size:12px;margin-top:4px;line-height:1.4}.meta{font-size:11px;line-height:1.45}
+.row .acts{gap:6px;margin-top:7px}.row .acts .btn{min-height:29px;padding:5px 8px;font-size:11px}
+.row .bk-num{font-size:11px}.row .bk-time{font-size:11.5px}.bk-icons{gap:5px}
+.call,.wa{width:32px;height:32px}.call .ic,.wa .ic{width:16px;height:16px}
+.empty{padding:18px 10px;border-radius:11px;margin-top:9px;font-size:12px}
+.booked-head{margin:12px 2px 0;font-size:14px}.booked-head small{font-size:10px}
+.tt-wrap{margin-top:10px;border-radius:13px;border-color:rgba(217,180,95,.22);background:radial-gradient(120% 90% at 50% 0%,#101f15 0%,#040605 62%)}
+.tt-head2{padding:9px 10px 8px}.tt-title{font-size:16px}.tt-date2{margin-top:4px;font-size:10px;gap:6px}
+.tt-statusbar{padding:7px 10px;font-size:10px;gap:5px}.tt-pill{padding:2px 7px;font-size:9px}
+.tt-grid{gap:6px;padding:9px}
+.tt-chip{min-height:54px;border-radius:12px;padding:7px 2px 6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -10px 16px rgba(0,0,0,.22),0 7px 16px rgba(0,0,0,.24)}
+.tt-chip .h{font-size:12.5px}.tt-chip .dot{margin:4px auto 3px}.tt-chip .s{font-size:8px}
+.tt-chip.free{background:linear-gradient(160deg,rgba(74,222,128,.30),rgba(22,163,74,.17) 45%,rgba(5,46,22,.72));border-color:rgba(74,222,128,.48)}
+.tt-chip.booked{background:linear-gradient(160deg,rgba(248,113,113,.30),rgba(185,28,28,.20) 45%,rgba(69,10,10,.76));border-color:rgba(248,113,113,.42)}
+.appnav{width:min(520px,100%);gap:1px;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(12,28,18,.90),rgba(4,8,6,.97));border-top-color:rgba(217,180,95,.18)}
+.appnav button{font-size:9.5px;padding:4px 1px;gap:2px;min-height:42px;border-radius:11px}
+.appnav button .ni{width:32px;height:24px}.appnav button .ni .ic{width:17px;height:17px}
+.appnav button.on{color:#f7e7bb}.appnav button.on .ni{color:#f3d98b;background:linear-gradient(150deg,rgba(217,180,95,.28),rgba(14,159,110,.22) 72%);border-color:rgba(217,180,95,.52);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 14px rgba(0,0,0,.24),0 0 12px rgba(217,180,95,.14)}
+.appnav .nav-add{min-height:42px;padding:0 7px}
+.appnav .nav-plus{width:46px;height:46px;margin-top:-20px;font-size:25px;border-width:2px;background:linear-gradient(145deg,#2fbf8f,#0a7a55 58%,#065f46);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 9px 20px rgba(14,159,110,.30)}
+.nav-badge{min-width:15px;height:15px;font-size:9px;line-height:15px;top:-6px;right:-6px}
+.toast{bottom:calc(82px + env(safe-area-inset-bottom,0px));padding:8px 13px;font-size:12px}
+.an-head{margin:12px 2px 0}.an-head h2{font-size:15px}.an-filter{min-height:30px;padding:4px 7px;font-size:11px}
+.an-sec{margin:12px 2px 0;font-size:13px}.an-sub{font-size:11px;line-height:1.4}.an-hrs b{font-size:15px}
+.wa-follow{min-height:30px;padding:5px 9px;font-size:11px}.note-type{padding:1px 7px;font-size:10px}
+textarea.inp{min-height:60px}
+.auth-tabs{gap:6px;margin:8px 0}.auth-tabs button{min-height:34px;font-size:13px}
+.auth-tabs button.on{background:rgba(217,180,95,.14);color:#f3d98b;border-color:rgba(217,180,95,.52)}
+.names button{min-height:46px;font-size:15px}.glass-tab{margin:9px 0 3px;padding:5px}
+.pad{gap:6px;max-width:250px}.pad button{min-height:44px;border-radius:11px;font-size:17px}
+.ic{width:19px;height:19px}.ic-head{width:17px;height:17px}.head-ic{gap:6px}
+@media(max-width:380px){.wrap{padding-left:9px;padding-right:9px}.tt-grid{gap:5px;padding:8px}.tt-chip{min-height:50px;border-radius:11px}.tt-chip .h{font-size:11.5px}.appnav button .ni{width:29px;height:23px}.appnav button .ni .ic{width:16px;height:16px}.call,.wa{width:30px;height:30px}}
+
+/* Compact refine: smaller title, date pill, thin borders, less glow, one-line cards, floating bottom */
+:root{--line:rgba(255,255,255,.075)}
+body{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size:20px;line-height:1.15;margin:2px 0 0}.sub{font-size:10.5px}
+.card,.row,.tt-wrap{border-color:var(--line);box-shadow:none}
+.topbar{box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.topbar .btn,.call,.wa,.wa-follow{box-shadow:none}
+.call:before,.wa:before{display:none}
+.datebar .inp{border-radius:999px;text-align:center;font-weight:800}
+.booked-head small{padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
+.tt-title{font-size:15px}
+.tt-date2{padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035)}
+.tt-chip{box-shadow:none;border-width:1px}
+.tt-chip:before{display:none}
+.tt-chip.free{border-color:rgba(74,222,128,.38);background:linear-gradient(160deg,rgba(74,222,128,.20),rgba(5,46,22,.62))}
+.tt-chip.booked{border-color:rgba(248,113,113,.34);background:linear-gradient(160deg,rgba(248,113,113,.20),rgba(69,10,10,.66))}
+.tt-chip .dot{box-shadow:none!important}
+.tt-chip .h{text-shadow:none}
+.row .top{gap:7px}
+.row .bk-main{display:flex;align-items:baseline;gap:7px;overflow:hidden}
+.row .bk-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .bk-num{white-space:nowrap;margin-top:0;flex:none}
+.row .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appnav{width:min(500px,calc(100% - 20px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px 7px;border:1px solid rgba(217,180,95,.20);border-radius:22px;background:rgba(6,14,9,.94);box-shadow:0 10px 28px rgba(0,0,0,.38)}
+.appnav button.on .ni{box-shadow:none}
+.appnav .nav-plus{box-shadow:0 6px 16px rgba(14,159,110,.28)}
+.toast{bottom:calc(94px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -708,7 +786,7 @@ function syncNow(silent){
   if(syncBusy){syncPending=true;return Promise.resolve(false);}
   syncBusy=true;syncStatus("Syncing…");
   return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,bookings:bookings,notes:bkNotes})})
+    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,bookings:bookings,notes:bkNotes}) /* staff sync: token only, never a sync key */})
   .then(function(r){return r.json();})
   .then(function(j){
     syncBusy=false;
