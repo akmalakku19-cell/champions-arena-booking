@@ -48,7 +48,7 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 .navbtn{width:38px;height:38px;flex:none;border-radius:11px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:18px;cursor:pointer}
 .list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .row{border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:linear-gradient(160deg,var(--panel2),var(--panel))}
-.row.cancelled{opacity:.55}
+.row.cancelled{opacity:.55}.row .meta{font-size:13px;opacity:.85;margin-top:6px;line-height:1.45}
 .row .acts{display:flex;gap:8px;margin-top:9px}
 .row .acts .btn{flex:1;min-height:34px;padding:6px 10px;font-size:12px}
 .btn.redb{color:#ffb4ae;border-color:rgba(240,118,111,.55)}
@@ -219,8 +219,10 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
     </div>
     <div id="addView" hidden>
     <div class="card" id="formCard" hidden>
-      <h2>Add booking</h2>
+      <h2 id="formTitle">Add booking</h2>
       <p class="hint" id="formDateHint"></p>
+      <label class="fl" for="fDate">Booking date</label>
+      <input class="inp" id="fDate" type="date">
       <label class="fl" for="fCustomer">Customer name</label>
       <input class="inp" id="fCustomer" type="text" placeholder="Customer / team name" autocomplete="off">
       <label class="fl" for="fPhone">Phone (optional)</label>
@@ -297,6 +299,15 @@ function clean(x){
     bookedBy:(String(x.bookedBy||"").trim().replace(/\s+/g," ").slice(0,40)||"Abdul"),
     status:(x.status==="cancelled")?"cancelled":"confirmed",
     deleted:!!x.deleted,
+    lastAction:(["cancelled","rescheduled","edited","restored"].indexOf(x.lastAction)>=0)?x.lastAction:"",
+    lastActionBy:cleanActor(x.lastActionBy),lastActionAt:Number(x.lastActionAt)||0,
+    cancelledBy:cleanActor(x.cancelledBy),cancelledAt:Number(x.cancelledAt)||0,
+    rescheduledBy:cleanActor(x.rescheduledBy),rescheduledAt:Number(x.rescheduledAt)||0,
+    prevDate:/^\d{4}-\d{2}-\d{2}$/.test(x.prevDate||"")?x.prevDate:"",
+    prevStart:/^\d{2}:\d{2}$/.test(x.prevStart||"")?x.prevStart:"",
+    prevEnd:/^\d{2}:\d{2}$/.test(x.prevEnd||"")?x.prevEnd:"",
+    editedBy:cleanActor(x.editedBy),editedAt:Number(x.editedAt)||0,
+    restoredBy:cleanActor(x.restoredBy),restoredAt:Number(x.restoredAt)||0,
     createdAt:Number(x.createdAt)||Date.now(),
     updatedAt:Number(x.updatedAt)||Number(x.createdAt)||Date.now()};
   b.hours=bkHours(b);
@@ -308,10 +319,10 @@ function loadBookings(){
 }
 var bookings=loadBookings();
 function saveBookings(){try{localStorage.setItem(BKEY,JSON.stringify(bookings));}catch(e){toast("Storage full");}}
-function conflicts(cand){
+function conflicts(cand,excludeId){
   var c=bkAbs(cand);
   return bookings.filter(function(b){
-    if(b.deleted||b.status==="cancelled")return false;
+    if(b.deleted||b.status==="cancelled"||b.id===excludeId)return false;
     var o=bkAbs(b);return c[0]<o[1]&&o[0]<c[1];
   });
 }
@@ -324,6 +335,23 @@ function bkWins(c,cur){
   return rank(c)>rank(cur);
 }
 function bkTouch(b){b.updatedAt=Math.max(Date.now(),(Number(b.updatedAt)||0)+1);}
+function cleanActor(v){return String(v||"").trim().replace(/\s+/g," ").slice(0,40);}
+function markAction(b,action,actor){
+  var now=Date.now();b.lastAction=action;b.lastActionBy=actor;b.lastActionAt=now;
+  if(action==="cancelled"){b.cancelledBy=actor;b.cancelledAt=now;}
+  if(action==="rescheduled"){b.rescheduledBy=actor;b.rescheduledAt=now;}
+  if(action==="edited"){b.editedBy=actor;b.editedAt=now;}
+  if(action==="restored"){b.restoredBy=actor;b.restoredAt=now;b.cancelledBy="";b.cancelledAt=0;}
+  bkTouch(b);
+}
+function actionMeta(b){
+  var bits=["Booked by <b>"+esc(b.bookedBy)+"</b>"];
+  if(b.status==="cancelled")bits.push("<b>Cancelled"+(b.cancelledBy?" by "+esc(b.cancelledBy):"")+"</b>");
+  if(b.rescheduledBy)bits.push("Rescheduled by <b>"+esc(b.rescheduledBy)+"</b>"+(b.prevDate?" (was "+esc(fmtDate(b.prevDate))+" "+bkFmtTime(b.prevStart||b.start)+" – "+bkFmtTime(b.prevEnd||b.end)+")":""));
+  else if(b.editedBy&&b.lastAction==="edited")bits.push("Edited by <b>"+esc(b.editedBy)+"</b>");
+  if(b.status!=="cancelled"&&b.restoredBy&&b.lastAction==="restored")bits.push("Restored by <b>"+esc(b.restoredBy)+"</b>");
+  return '<div class="meta">'+bits.join(" · ")+'</div>';
+}
 function merge(remote){
   if(!Array.isArray(remote))return false;
   var map={},changed=false;
@@ -547,7 +575,7 @@ function renderTable(date){
 }
 function render(){
   var date=selDate();
-  var day=bookings.filter(function(b){return !b.deleted&&b.date===date&&b.status!=="cancelled";})
+  var day=bookings.filter(function(b){return !b.deleted&&b.date===date;})
     .sort(function(a,b){return bkMins(a.start)-bkMins(b.start);});
   renderTable(date);
   if(!day.length){
@@ -555,29 +583,36 @@ function render(){
     return;
   }
   $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div>'+day.map(function(b){
-    return '<div class="row"><div class="top">'+
+    return '<div class="row'+(b.status==="cancelled"?" cancelled":"")+'"><div class="top">'+
       '<div class="bk-main"><div class="bk-name">'+esc(b.customer)+'</div><div class="bk-num">'+(b.phone?esc(b.phone):"No number")+'</div></div>'+
       '<div class="bk-time">'+bkFmtTime(b.start)+' – '+bkFmtTime(b.end)+(bkIsNight(b)?'<small>next morning</small>':'')+'</div>'+
-      '<div class="bk-icons">'+waLink(b)+callLink(b)+'</div></div>'+
-      '<div class="acts"><button class="btn ghost" data-cancel="'+esc(b.id)+'">Cancel booking</button>'+
-      '<button class="btn redb" data-del="'+esc(b.id)+'">Delete</button></div></div>';
+      '<div class="bk-icons">'+waLink(b)+callLink(b)+'</div></div>'+actionMeta(b)+
+      '<div class="acts"><button class="btn ghost" data-edit="'+esc(b.id)+'">✎ Edit</button>'+
+      (b.status==="cancelled"
+        ?'<button class="btn ghost" data-restore="'+esc(b.id)+'">Restore</button>'
+        :'<button class="btn ghost" data-cancel="'+esc(b.id)+'">Cancel booking</button>')+
+      '</div></div>';
   }).join("");
+  Array.prototype.forEach.call($("list").querySelectorAll("[data-edit]"),function(btn){
+    btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.edit;})[0];if(b)showForm(b);};
+  });
   Array.prototype.forEach.call($("list").querySelectorAll("[data-cancel]"),function(btn){
     btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.cancel;})[0];if(!b)return;
       if(!confirm("Cancel booking?\n\n"+b.customer+" "+bkFmtTime(b.start)+" – "+bkFmtTime(b.end)+" on "+fmtDate(b.date)+"\nThe slot becomes free."))return;
-      b.status="cancelled";bkTouch(b);saveBookings();render();toast("Booking cancelled");syncNow(true);};
+      b.status="cancelled";markAction(b,"cancelled",currentUser);saveBookings();render();toast("Booking cancelled by "+currentUser);syncNow(true);};
   });
-  Array.prototype.forEach.call($("list").querySelectorAll("[data-del]"),function(btn){
-    btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.del;})[0];if(!b)return;
-      if(!confirm("Delete booking?\n\n"+b.customer+" on "+fmtDate(b.date)+"\nIt will also be removed from Abdul's ledger on sync."))return;
-      b.deleted=true;bkTouch(b);saveBookings();render();toast("Booking deleted");syncNow(true);};
+  Array.prototype.forEach.call($("list").querySelectorAll("[data-restore]"),function(btn){
+    btn.onclick=function(){var b=bookings.filter(function(x){return x.id===btn.dataset.restore;})[0];if(!b)return;
+      var conf=conflicts(b,b.id);
+      if(conf.length){toast("⚠️ Slot clash with "+conf[0].customer);return;}
+      b.status="confirmed";markAction(b,"restored",currentUser);saveBookings();render();toast("Booking restored ✓");syncNow(true);};
   });
 }
 function updateWarn(){
-  var cand={date:selDate(),start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
+  var cand={date:($("fDate")&&$("fDate").value)||selDate(),start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
   var w=$("warn"),verr=bkValidate(cand);
   if(verr){w.textContent="⚠️ "+verr;w.classList.add("on");return;}
-  var conf=conflicts(cand);
+  var conf=conflicts(cand,editingId);
   if(conf.length){w.textContent="⚠️ Time clash with "+conf.map(function(c){return c.customer+" ("+bkFmtTime(c.start)+" – "+bkFmtTime(c.end)+")";}).join(", ")+". Check before saving.";w.classList.add("on");}
   else{w.textContent="";w.classList.remove("on");}
 }
@@ -595,15 +630,25 @@ function setTab(tab){
   if(tab==="add"){showForm();return;}
   currentTab=tab;applyTab();window.scrollTo(0,0);
 }
-function showForm(){
+var editingId=null;
+function showForm(b){
   if(currentTab!=="add")prevTab=currentTab;
   currentTab="add";applyTab();
+  editingId=b?b.id:null;
   $("formCard").hidden=false;
-  $("formDateHint").textContent="Booking for "+fmtDate(selDate())+" — change the date on the Dashboard tab.";
+  $("formTitle").textContent=b?"Edit booking":"Add booking";
+  $("saveBtn").textContent=b?"Save changes":"Save booking";
+  $("fDate").value=b?b.date:selDate();
+  $("fCustomer").value=b?b.customer:"";
+  $("fPhone").value=b?b.phone:"";
+  $("fSport").value=b?b.sport:"Football";
+  $("fStart").value=b?b.start:"19:00";
+  $("fEnd").value=b?b.end:"20:00";
+  $("formDateHint").textContent=b?"Editing booking — change date/time here to reschedule.":"Booking for "+fmtDate(selDate())+".";
   updateWarn();window.scrollTo(0,0);
   setTimeout(function(){$("fCustomer").focus();},60);
 }
-function hideForm(){$("formCard").hidden=true;$("fCustomer").value="";$("fPhone").value="";}
+function hideForm(){$("formCard").hidden=true;editingId=null;$("fCustomer").value="";$("fPhone").value="";}
 $("navDash").onclick=function(){setTab("dash");};
 $("navAdd").onclick=function(){setTab("add");};
 $("navBooking").onclick=function(){setTab("booking");};
@@ -612,20 +657,36 @@ $("bkDate").onchange=function(){render();};
 $("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);render();};
 $("nextDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),1);render();};
 $("todayBtn").onclick=function(){$("bkDate").value=todayStr();render();};
-$("fStart").onchange=updateWarn;$("fEnd").onchange=updateWarn;
+$("fStart").onchange=updateWarn;$("fEnd").onchange=updateWarn;$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
-  var b={id:uid(),date:selDate(),customer:customer,phone:$("fPhone").value.trim(),
-    sport:$("fSport").value,start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00",
-    bookedBy:currentUser,status:"confirmed",deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
-  b.hours=bkHours(b);
-  var verr=bkValidate(b);
+  var data={date:$("fDate").value||selDate(),customer:customer,phone:$("fPhone").value.trim(),
+    sport:$("fSport").value,start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
+  var verr=bkValidate(data);
   if(verr){toast(verr);updateWarn();return;}
-  var conf=conflicts(b);
+  var conf=conflicts(data,editingId);
   if(conf.length&&!confirm("⚠️ Time clash with "+conf[0].customer+" ("+bkFmtTime(conf[0].start)+" – "+bkFmtTime(conf[0].end)+"). Save anyway?"))return;
-  bookings.push(b);saveBookings();hideForm();render();setTab("booking");syncNow(true);
-  toast("Booking added ✓");
+  if(editingId){
+    var cur=bookings.filter(function(x){return x.id===editingId;})[0];
+    if(cur){var was={date:cur.date,start:cur.start,end:cur.end};
+      cur.date=data.date;cur.customer=data.customer;cur.phone=data.phone;cur.sport=data.sport;cur.start=data.start;cur.end=data.end;
+      cur.hours=bkHours(cur);
+      if(was.date!==cur.date||was.start!==cur.start||was.end!==cur.end){
+        cur.prevDate=was.date;cur.prevStart=was.start;cur.prevEnd=was.end;
+        markAction(cur,"rescheduled",currentUser);
+      }else markAction(cur,"edited",currentUser);
+      $("bkDate").value=cur.date;}
+    saveBookings();hideForm();render();setTab("booking");syncNow(true);
+    toast("Booking updated ✓");
+  }else{
+    var b={id:uid(),date:data.date,customer:data.customer,phone:data.phone,
+      sport:data.sport,start:data.start,end:data.end,
+      bookedBy:currentUser,status:"confirmed",deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
+    b.hours=bkHours(b);
+    bookings.push(b);$("bkDate").value=b.date;saveBookings();hideForm();render();setTab("booking");syncNow(true);
+    toast("Booking added ✓");
+  }
 };
 $("syncBtn").onclick=function(){syncNow(false);};
 document.addEventListener("visibilitychange",function(){
