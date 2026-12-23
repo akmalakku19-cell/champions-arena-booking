@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CA Bookings">
+<meta name="apple-mobile-web-app-title" content="Champions Arena">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="theme-color" content="#050807">
 <title>Champions Arena — Staff Bookings</title>
 <style>
@@ -18,6 +23,7 @@ header{text-align:center;padding:10px 0 4px}
 h1{margin:4px 0 2px;font-size:30px;letter-spacing:.02em}
 h1 span{color:var(--gold)}
 .sub{color:var(--muted);font-size:12px}
+.install-card{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;border:1px solid rgba(232,194,106,.45);border-radius:16px;background:linear-gradient(160deg,rgba(232,194,106,.14),rgba(16,185,129,.10))}.install-card[hidden]{display:none}.install-card img{width:48px;height:48px;border-radius:12px;flex:none}.install-card .it{flex:1;min-width:0}.install-card .it b{display:block;font-size:14px}.install-card .it span{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:2px}.install-card .btn{flex:none}.install-x{flex:none;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px}
 .card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;background:linear-gradient(160deg,var(--panel2),var(--panel))}
 .card h2{margin:0 0 8px;font-size:16px}
 .hint{color:var(--muted);font-size:12px;line-height:1.55}
@@ -238,6 +244,13 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
     <div class="sub">Bookings only — add and view turf bookings</div>
   </header>
 
+  <div class="install-card" id="installCard" hidden>
+    <img src="icon-192.png" alt="Champions Arena logo">
+    <div class="it"><b>Install Champions Arena</b><span id="installHint">Add the app to your home screen with our logo.</span></div>
+    <button class="btn" id="installBtn" type="button">Install</button>
+    <button class="install-x" id="installDismiss" type="button" aria-label="Dismiss install">×</button>
+  </div>
+
   <!-- LOGIN / SIGNUP -->
   <section id="loginView">
     <div class="card">
@@ -336,7 +349,7 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
       <input class="inp" id="setNewPw" type="password" autocomplete="new-password">
       <button class="btn ghost" id="changePwSettingsBtn" type="button" style="margin-top:12px">Change password</button>
       <p class="hint">Forgot password? Only Akmal can reset it from his ledger.</p>
-      <p class="hint">Add to home screen: Safari → Share → Add to Home Screen.</p>
+      <p class="hint">Install app: Android Chrome → ⋮ → Install app / Add to Home screen. iPhone Safari → Share → Add to Home Screen. The Champions Arena logo will show on your home screen.</p>
     </div>
     </div>
 
@@ -920,6 +933,53 @@ document.addEventListener("visibilitychange",function(){
 });
 setInterval(function(){if(!document.hidden)syncNow(true);},30000);
 
+</script>
+<script>
+/* PWA: install prompt (Android Chrome) + service worker */
+(function(){
+  "use strict";
+  var card=document.getElementById("installCard"),
+      btn=document.getElementById("installBtn"),
+      hint=document.getElementById("installHint"),
+      dismiss=document.getElementById("installDismiss"),
+      deferred=null,
+      standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true,
+      isAndroid=/Android/i.test(navigator.userAgent),
+      dismissedAt=0;
+  try{dismissedAt=Number(localStorage.getItem("caInstallDismissedAt"))||0;}catch(e){}
+  function maybeShow(){
+    if(standalone||!card)return;
+    if(Date.now()-dismissedAt<7*24*60*60*1000)return;
+    if(deferred||isAndroid)card.hidden=false;
+  }
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();deferred=e;maybeShow();
+  });
+  window.addEventListener("appinstalled",function(){
+    deferred=null;if(card)card.hidden=true;
+  });
+  if(btn)btn.onclick=function(){
+    if(deferred){
+      deferred.prompt();
+      deferred.userChoice.then(function(choice){
+        if(choice&&choice.outcome==="accepted"&&card)card.hidden=true;
+        deferred=null;
+      });
+    }else if(hint){
+      hint.textContent="Tap Chrome ⋮ (top right) → Install app / Add to Home screen.";
+    }
+  };
+  if(dismiss)dismiss.onclick=function(){
+    if(card)card.hidden=true;
+    try{localStorage.setItem("caInstallDismissedAt",String(Date.now()));}catch(e){}
+  };
+  maybeShow();
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
 </script>
 </body>
 </html>
