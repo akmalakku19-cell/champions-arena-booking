@@ -60,7 +60,8 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .warn{display:none;border:1px solid rgba(224,82,77,.6);background:rgba(224,82,77,.12);color:#ffb4ae;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.5}
 .warn.on{display:block}
-.topbar{display:flex;align-items:center;gap:8px;margin-top:12px}
+.topbar{display:flex;align-items:center;gap:8px;margin-top:12px;position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:40;background:rgba(5,18,12,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+#lockBtn{border-color:rgba(224,82,77,.55);color:#ffb4ae}
 .topbar .who{flex:1;font-weight:800}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#123524;color:#fff;border:1px solid rgba(52,211,153,.6);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
@@ -194,6 +195,39 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .note-done{opacity:.62}.note-done .an-name{text-decoration:line-through}
 .note-status{font-weight:900}.note-status.pending{color:#e8c26a}.note-status.done{color:var(--th2)}
 textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.auth-tabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:900;font-family:inherit;cursor:pointer}
+.auth-tabs button.on{background:rgba(16,185,129,.18);color:var(--th2);border-color:rgba(52,211,153,.6)}
+.auth-msg{margin-top:10px}.auth-pending{text-align:center;padding:14px 6px}.auth-pending .big{font-size:40px}
+
+/* Premium SVG icons: gold/green glass */
+.ic{width:22px;height:22px;flex:none;display:block}
+.ic-sm{width:16px;height:16px}
+.ic-head{width:20px;height:20px;color:var(--gold)}
+.ic-inline{width:14px;height:14px;display:inline-block;vertical-align:-2px;color:var(--gold)}
+.ic-action{width:19px;height:19px}
+.topbar .btn{gap:6px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 16px rgba(0,0,0,.22)}
+#syncBtn{color:#a7f3d0;border-color:rgba(52,211,153,.45)}
+#syncBtn .ic{color:var(--gold)}
+#lockBtn .ic{color:#fca5a5}
+.appnav{background:linear-gradient(180deg,rgba(16,36,24,.88),rgba(5,10,7,.96));border-top:1px solid rgba(232,194,106,.24);box-shadow:0 -12px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.08)}
+.appnav button{gap:3px;color:#8fa89a;transition:color .2s,background .2s,transform .15s}
+.appnav button .ni{position:relative;width:38px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#9db3a6;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.appnav button .ni .ic{width:20px;height:20px}
+.appnav .nav-badge{top:-7px;right:-7px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.appnav button.on{background:transparent;color:#fff3d6;box-shadow:none}
+.appnav button.on .ni{color:#ffe9ad;background:linear-gradient(150deg,rgba(232,194,106,.34),rgba(16,185,129,.28) 72%);border-color:rgba(232,194,106,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -8px 14px rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.28),0 0 18px rgba(232,194,106,.18)}
+.appnav .nav-plus{background:linear-gradient(145deg,#34d399,#0a7a55 58%,#065f46);border-color:rgba(232,194,106,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 28px rgba(16,185,129,.38),0 0 20px rgba(232,194,106,.14)}
+.call,.wa{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -10px 16px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.24)}
+.call{color:#a7f3d0;border-color:rgba(232,194,106,.58);background:linear-gradient(150deg,rgba(232,194,106,.24),rgba(16,185,129,.28) 68%,rgba(6,95,70,.34))}
+.wa{color:#bbf7d0;border-color:rgba(37,211,102,.62);background:linear-gradient(150deg,rgba(37,211,102,.34),rgba(16,185,129,.20) 62%,rgba(5,46,22,.42))}
+.call:before,.wa:before{content:"";position:absolute;inset:1px 7px auto;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.34),transparent);pointer-events:none}
+.call .ic,.wa .ic{position:relative;z-index:1;filter:drop-shadow(0 1px 5px rgba(0,0,0,.35))}
+.wa-follow{gap:6px;color:#dcfce7;background:linear-gradient(150deg,rgba(37,211,102,.34),rgba(16,185,129,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 18px rgba(0,0,0,.22)}
+.wa-follow .ic{width:16px;height:16px;color:#86efac}
+.head-ic{display:flex;align-items:center;gap:8px}
+.head-ic .ic{color:var(--gold)}
+@media(max-width:380px){.appnav button .ni{width:34px;height:28px}.appnav button .ni .ic{width:18px;height:18px}.call .ic,.wa .ic{width:17px;height:17px}}
 </style>
 </head>
 <body>
@@ -204,23 +238,49 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
     <div class="sub">Bookings only — add and view turf bookings</div>
   </header>
 
-  <!-- LOGIN -->
+  <!-- LOGIN / SIGNUP -->
   <section id="loginView">
     <div class="card">
-      <h2>Who is this?</h2>
-      <div class="glass-tab">
-        <div class="names" id="namePick" aria-label="Swipe to select your name">
-          <button type="button" data-name="Jalal">Jalal</button>
-          <button type="button" data-name="Jezeel">Jezeel</button>
-          <button type="button" data-name="Ziya">Ziya</button>
-        </div>
+      <h2>Staff login</h2>
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="authTabLogin" class="on">Login</button>
+        <button type="button" id="authTabSignup">Sign up</button>
       </div>
-      <div class="swipe-hint">‹ &nbsp;SWIPE TO SELECT NAME&nbsp; ›</div>
-      <button type="button" class="reset-pin" id="refreshNamesBtn">↻ Refresh staff names</button>
-      <p class="hint" id="pinHint" style="text-align:center">Select your name, then enter your PIN.</p>
-      <div class="pin-dots" id="pinDots">○○○○</div>
-      <div class="pad" id="pinPad"></div>
-      <button type="button" class="reset-pin" id="forgotPinBtn" hidden>Forgot PIN? Reset PIN</button>
+      <div id="authPending" class="auth-pending" hidden>
+        <div class="big">⏳</div><h2>Waiting for approval</h2>
+        <p class="hint" id="authPendingText">Your signup was sent. Akmal must approve it in his ledger Staff Register, then login here.</p>
+        <button class="btn primary" id="authPendingLoginBtn" type="button">Go to login</button>
+      </div>
+      <form id="loginForm" autocomplete="on">
+        <label class="fl" for="loginUsername">Username</label>
+        <input class="inp" id="loginUsername" type="text" autocomplete="username" autocapitalize="none" placeholder="Your username">
+        <label class="fl" for="loginPassword">Password</label>
+        <input class="inp" id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password">
+        <button class="btn primary" id="loginBtn" type="submit" style="margin-top:14px">Login</button>
+        <p class="hint auth-msg">Forgot password? Only Akmal can reset it from his ledger. Ask Akmal.</p>
+      </form>
+      <form id="signupForm" hidden autocomplete="on">
+        <label class="fl" for="signupName">Your name</label>
+        <input class="inp" id="signupName" type="text" autocomplete="name" placeholder="e.g. Jalal">
+        <label class="fl" for="signupEmail">Email</label>
+        <input class="inp" id="signupEmail" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com">
+        <label class="fl" for="signupUsername">Create username</label>
+        <input class="inp" id="signupUsername" type="text" autocomplete="username" autocapitalize="none" placeholder="e.g. jalal">
+        <label class="fl" for="signupPassword">Create password (min 8 characters)</label>
+        <input class="inp" id="signupPassword" type="password" autocomplete="new-password" placeholder="Create password">
+        <button class="btn primary" id="signupBtn" type="submit" style="margin-top:14px">Sign up</button>
+        <p class="hint auth-msg">After signup, Akmal approves you in his ledger and links your username to your staff card. Only then bookings sync.</p>
+      </form>
+      <form id="changePwForm" hidden autocomplete="on">
+        <h2>Set your new password</h2>
+        <p class="hint">Akmal gave you a temporary password. Set your own password now.</p>
+        <label class="fl" for="changeCurrent">Temporary password</label>
+        <input class="inp" id="changeCurrent" type="password" autocomplete="current-password">
+        <label class="fl" for="changeNew">New password (min 8 characters)</label>
+        <input class="inp" id="changeNew" type="password" autocomplete="new-password">
+        <button class="btn primary" id="changePwBtn" type="submit" style="margin-top:14px">Save new password</button>
+      </form>
+      <p class="hint auth-msg" id="authMsg" role="status"></p>
     </div>
   </section>
 
@@ -228,8 +288,8 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
   <section id="appView" hidden>
     <div class="topbar">
       <div class="who" id="whoLabel"></div>
-      <button class="btn ghost" id="syncBtn">↻ Sync</button>
-      <button class="btn ghost" id="lockBtn">Lock</button>
+      <button class="btn ghost" id="syncBtn" type="button"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg><span>Sync</span></button>
+      <button class="btn ghost" id="lockBtn" type="button" aria-label="Log out"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9"/></svg><span>Logout</span></button>
     </div>
     <p class="hint" id="syncStatus"></p>
     <div id="dashView">
@@ -267,16 +327,21 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
       </div>
     </div>
     <div class="card">
-      <h2>⚙️ Settings</h2>
+      <h2 class="head-ic"><svg class="ic ic-head" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Settings</h2>
       <p class="hint">Bookings sync to Abdul's ledger automatically.</p>
-      <button class="btn ghost" id="resetPinBtn" style="margin-top:12px">Reset my PIN</button>
-      <p class="hint">Reset PIN clears your PIN on this phone only — next login you create a new one.</p>
+      <p class="hint" id="accountLabel"></p>
+      <label class="fl" for="setCurrentPw">Current password</label>
+      <input class="inp" id="setCurrentPw" type="password" autocomplete="current-password">
+      <label class="fl" for="setNewPw">New password (min 8 characters)</label>
+      <input class="inp" id="setNewPw" type="password" autocomplete="new-password">
+      <button class="btn ghost" id="changePwSettingsBtn" type="button" style="margin-top:12px">Change password</button>
+      <p class="hint">Forgot password? Only Akmal can reset it from his ledger.</p>
       <p class="hint">Add to home screen: Safari → Share → Add to Home Screen.</p>
     </div>
     </div>
 
     <div id="analystView" hidden>
-      <div class="an-head"><h2>📊 Analyst</h2>
+      <div class="an-head"><h2 class="head-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/><path d="m7.5 9.5 4-3 3 2 3.5-3"/></svg>Analyst</h2>
         <select class="inp an-filter" id="anFilter" aria-label="Analyst period">
           <option value="month" selected>This month</option>
           <option value="lastmonth">Last month</option>
@@ -287,7 +352,7 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
     </div>
     <div id="notesView" hidden>
       <div class="card">
-        <h2>📝 Add note / task</h2>
+        <h2 class="head-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h9L19 7.5v13H6z"/><path d="M14.5 3.5v4.5H19M9 12h6M9 15.5h6"/></svg>Add note / task</h2>
         <label class="fl" for="noteType">Type</label>
         <select class="inp" id="noteType">
           <option value="Need">🧾 Need — e.g. cricket ball, football</option>
@@ -303,11 +368,11 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
       <div class="list" id="notesList"></div>
     </div>
     <nav class="appnav" aria-label="Booking tabs">
-      <button type="button" id="navDash" class="on" aria-selected="true"><span class="ni">▦</span>Dashboard</button>
-      <button type="button" id="navBooking" aria-selected="false"><span class="ni">📋</span>Booking</button>
+      <button type="button" id="navDash" class="on" aria-selected="true"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>Dashboard</button>
+      <button type="button" id="navBooking" aria-selected="false"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg></span>Booking</button>
       <button type="button" id="navAdd" class="nav-add" aria-label="Add booking" aria-selected="false"><span class="nav-plus">＋</span></button>
-      <button type="button" id="navAnalyst" aria-selected="false"><span class="ni">📊</span>Analyst</button>
-      <button type="button" id="navNotes" aria-selected="false"><span class="ni">📝<span class="nav-badge" id="notesNavBadge" hidden></span></span>Notes</button>
+      <button type="button" id="navAnalyst" aria-selected="false"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/><path d="m7.5 9.5 4-3 3 2 3.5-3"/></svg></span>Analyst</button>
+      <button type="button" id="navNotes" aria-selected="false"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h9L19 7.5v13H6z"/><path d="M14.5 3.5v4.5H19M9 12h6M9 15.5h6"/></svg><span class="nav-badge" id="notesNavBadge" hidden></span></span>Notes</button>
     </nav>
   </section>
 </div>
@@ -315,10 +380,7 @@ textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
 <script>
 "use strict";
 var BKEY="championsArenaStaffBookings.v1", SKEY="championsArenaStaffSettings.v1";
-var FALLBACK_PEOPLE=["Akmal","Jalal","Jezeel","Ziya"];
-var PEOPLE=FALLBACK_PEOPLE.slice();
 var DEFAULT_SYNC_URL="https://script.google.com/macros/s/AKfycbwVc4E18l34zdUvW_LGvapcPHMobUfvrObgdplOje-5AppORUTUIdnrJWEmW_uZJ9rDBg/exec";
-var DEFAULT_SYNC_KEY="champions-arena-2026";
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function todayStr(){return new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});}
@@ -330,16 +392,16 @@ function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTi
 function loadSettings(){try{return JSON.parse(localStorage.getItem(SKEY))||{};}catch(e){return{};}}
 function saveSettings(s){try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}}
 var settings=loadSettings();
-if(!settings.pins)settings.pins={};
+delete settings.pins;delete settings.lastName;delete settings.staffNames;saveSettings(settings); /* PIN login removed */
 
 function bkMins(t){var p=String(t).split(":");return (+p[0])*60+(+p[1]||0);}
 function bkHours(b){var d=bkMins(b.end)-bkMins(b.start);if(d<=0)d+=1440;return Math.round(d/60*100)/100;}
 function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+String(mm).padStart(2,"0")+" "+ap;}
 function fmtCreatedAt(ts){var n=Number(ts)||0;if(!n)return "";var d=new Date(n);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});}
 function telHref(phone){var p=String(phone||"").trim();var digits=p.replace(/\D/g,"");if(!digits)return "";return "tel:"+(p.charAt(0)==="+"?"+":"")+digits;}
-function callLink(b){var href=telHref(b.phone);if(!href)return "";return '<a class="call" href="'+href+'" aria-label="Call '+esc(b.customer)+'" title="Call '+esc(b.customer)+'">📞</a>';}
+function callLink(b){var href=telHref(b.phone);if(!href)return "";return '<a class="call" href="'+href+'" aria-label="Call '+esc(b.customer)+'" title="Call '+esc(b.customer)+'"><svg class="ic ic-action" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.6 3.8c.3-.3.8-.3 1.1 0l2 2c.3.3.3.8.1 1.2L8.6 8.4a12.5 12.5 0 0 0 7 7l1.4-1.2c.4-.2.9-.2 1.2.1l2 2c.3.3.3.8 0 1.1l-1.2 1.2c-.4.4-1 .6-1.6.5C11.5 18.3 5.7 12.5 4.9 6.6c-.1-.6.1-1.2.5-1.6z"/></svg></a>';}
 function waHref(phone){var d=String(phone||"").replace(/\D/g,"");if(!d)return "";if(d.length===11&&d.charAt(0)==="0")d=d.slice(1);if(d.length===10)d="91"+d;return "https://wa.me/"+d;}
-function waLink(b){var href=waHref(b.phone);if(!href)return "";return '<a class="wa" href="'+href+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(b.customer)+'" title="WhatsApp '+esc(b.customer)+'">💬</a>';}
+function waLink(b){var href=waHref(b.phone);if(!href)return "";return '<a class="wa" href="'+href+'" target="_blank" rel="noopener" aria-label="WhatsApp '+esc(b.customer)+'" title="WhatsApp '+esc(b.customer)+'"><svg class="ic ic-action" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M8.8 8.2c.2-.2.5-.2.7 0l.8.9c.2.2.2.5 0 .7l-.5.6a6.2 6.2 0 0 0 2.4 2.4l.6-.5c.2-.2.5-.2.7 0l.9.8c.2.2.2.5 0 .7l-.6.6c-.2.2-.6.3-.9.2-2.9-.6-5.2-2.9-5.8-5.8-.1-.3 0-.7.2-.9z"/></svg></a>';}
 function bkAbs(b){var p=b.date.split("-");var base=Date.UTC(+p[0],+p[1]-1,+p[2])/60000;var s=base+bkMins(b.start);var e=base+bkMins(b.end);if(e<=s)e+=1440;return[s,e];}
 /* Booking day: 12 AM on the booking date to 12 AM next day; an overnight booking may continue to 6 AM next morning (e.g. 11 PM-6 AM = 7 hr, same booking date). After 6 AM a fresh booking on the next date is required. */
 function bkEndAbsMins(b){var s=bkMins(b.start),e=bkMins(b.end);return e<=s?e+1440:e;}
@@ -524,7 +586,7 @@ function renderAnalyst(){
   html+='<div class="an-sec">⏰ Not booked for 10+ days</div>';
   if(!inactive.length)html+='<div class="empty">Everyone has played recently ✓</div>';
   else html+='<div class="list">'+inactive.map(function(c){
-    var wa=(canFollowUp(currentUser)&&c.phone)?'<a class="wa-follow" href="'+followUpHref(c)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':"";
+    var wa=(canFollowUp(currentUser)&&c.phone)?'<a class="wa-follow" href="'+followUpHref(c)+'" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M8.8 8.2c.2-.2.5-.2.7 0l.8.9c.2.2.2.5 0 .7l-.5.6a6.2 6.2 0 0 0 2.4 2.4l.6-.5c.2-.2.5-.2.7 0l.9.8c.2.2.2.5 0 .7l-.6.6c-.2.2-.6.3-.9.2-2.9-.6-5.2-2.9-5.8-5.8-.1-.3 0-.7.2-.9z"/></svg><span>WhatsApp</span></a>':"";
     return '<div class="row inactive"><div class="an-row"><div class="an-main"><div class="an-name">'+esc(c.name)+'</div>'+
       '<div class="an-sub">'+(c.phone?esc(c.phone):"No number")+' · Last played '+esc(fmtDate(c.lastDate))+' · <span class="an-days">'+c.daysSince+' days ago</span></div></div>'+
       '<div class="an-hrs"><b>'+fmtHoursShort(c.hours)+'</b><span>BOOKED</span></div>'+wa+'</div></div>';
@@ -547,65 +609,31 @@ function renderNotes(){
   }).join("");
 }
 
-/* ---------- dynamic staff list (from Abdul's ledger, cached on this phone) ---------- */
-function cleanStaffNames(list){
-  if(!Array.isArray(list))return [];
-  var seen={},out=[];
-  list.forEach(function(x){
-    var name=String((x&&typeof x==="object")?(x.name||""):x||"").trim().replace(/\s+/g," ").slice(0,40);
-    var k=name.toLowerCase();
-    if(!name||k==="abdul"||seen[k])return;
-    seen[k]=1;out.push(name);
-  });
-  return out.slice(0,50);
-}
-function applyStaffNames(list){
-  var names=cleanStaffNames(list);
-  if(!names.length)return false; /* old script / no list: keep cache or fallback */
-  if(!names.some(function(n){return n.toLowerCase()==="akmal";}))names.unshift("Akmal"); /* Akmal staff login always available (official number) */
-  var changed=JSON.stringify(names)!==JSON.stringify(PEOPLE);
-  PEOPLE=names;
-  settings.staffNames=names;saveSettings(settings);
-  if(PEOPLE.indexOf(pickedName)<0){
-    pickedName=(settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0)?settings.lastName:PEOPLE[0];
-    pinEntry="";
-  }
-  renderNamePick();renderLogin();
-  if(!$("loginView").hidden)centreName(pickedName,false);
-  return changed;
-}
-function renderNamePick(){
-  var box=$("namePick");
-  box.innerHTML=PEOPLE.map(function(n){
-    return '<button type="button" data-name="'+esc(n)+'">'+esc(n)+'</button>';
-  }).join("");
-  Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
-    b.onclick=function(){selectName(b.dataset.name,true);};
-  });
-}
-
 /* ---------- sync (bookings only, via Apps Script endpoint) ---------- */
 var syncBusy=false,syncTimer=null,syncPending=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
-function effectiveSyncKey(){return ((settings.syncKey||"").trim())||DEFAULT_SYNC_KEY;}
+function authSession(){return settings.session&&settings.session.token?settings.session:null;}
 function syncNow(silent){
-  var url=effectiveSyncUrl();
+  var url=effectiveSyncUrl(),sess=authSession();
+  if(!sess){syncStatus("Login required — bookings sync only for approved staff.");return Promise.resolve(false);}
   if(!url){syncStatus("Sync unavailable — bookings stay on this phone. Tell Abdul.");if(!silent)toast("Sync unavailable — tell Abdul");return Promise.resolve(false);}
   if(syncBusy){syncPending=true;return Promise.resolve(false);}
   syncBusy=true;syncStatus("Syncing…");
   return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",key:effectiveSyncKey(),bookings:bookings,notes:bkNotes})})
+    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,bookings:bookings,notes:bkNotes})})
   .then(function(r){return r.json();})
   .then(function(j){
     syncBusy=false;
-    if(!j||!j.ok)throw new Error((j&&j.error)||"Sync failed");
+    if(!j||!j.ok){
+      if(j&&(j.code==="AUTH"||j.code==="NOT_APPROVED")){forceLogout(j.error||"Session expired — login again");return false;}
+      throw new Error((j&&j.error)||"Sync failed");
+    }
     merge(j.bookings||[]);
     mergeNotes(j.notes||[]);
-    var staffChanged=Array.isArray(j.staffNames)?applyStaffNames(j.staffNames):false;
     render();
     syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
-    if(!silent)toast(staffChanged?"Staff list updated ✓":"Synced ✓");
+    if(!silent)toast("Synced ✓");
     if(syncPending){syncPending=false;syncNow(true);}
     return true;
   }).catch(function(e){
@@ -618,112 +646,112 @@ function syncNow(silent){
 }
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(function(){syncNow(true);},1500);}
 
-/* ---------- PIN login (local to this phone) ---------- */
-PEOPLE=cleanStaffNames(settings.staffNames);
-if(!PEOPLE.length)PEOPLE=FALLBACK_PEOPLE.slice();
-if(!PEOPLE.some(function(n){return n.toLowerCase()==="akmal";}))PEOPLE.unshift("Akmal");
-var pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:PEOPLE[0];
-var pinEntry="",currentUser="";
-function hashPin(name,pin){
-  var text="ca-booking|"+name+"|"+pin;
-  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
-    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
-      return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
-    });
-  }
-  var h=5381;for(var i=0;i<text.length;i++)h=((h<<5)+h+text.charCodeAt(i))>>>0;
-  return Promise.resolve("fallback-"+h.toString(16));
+/* ---------- staff account login (server approved) ---------- */
+var currentUser="",currentUsername="";
+function authMsg(m){var el=$("authMsg");if(el)el.textContent=m||"";}
+function showAuth(which){
+  $("authPending").hidden=which!=="pending";
+  $("loginForm").hidden=which!=="login";
+  $("signupForm").hidden=which!=="signup";
+  $("changePwForm").hidden=which!=="change";
+  $("authTabLogin").classList.toggle("on",which==="login"||which==="pending"||which==="change");
+  $("authTabSignup").classList.toggle("on",which==="signup");
+  authMsg("");
 }
-function centreName(name,smooth){
-  var box=$("namePick"),btn=null;
-  Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){if(b.dataset.name===name)btn=b;});
-  if(!btn)return;
-  box.scrollTo({left:btn.offsetLeft-(box.clientWidth-btn.offsetWidth)/2,behavior:smooth?"smooth":"auto"});
+$("authTabLogin").onclick=function(){showAuth("login");};
+$("authTabSignup").onclick=function(){showAuth("signup");};
+$("authPendingLoginBtn").onclick=function(){showAuth("login");};
+function authPost(payload){
+  return fetch(effectiveSyncUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(function(r){return r.json();});
 }
-function selectName(name,scroll){
-  if(name!==pickedName){pickedName=name;pinEntry="";}
-  renderLogin();
-  if(scroll)centreName(name,true);
+function saveSession(j){
+  settings.session={token:j.token,expiresAt:j.expiresAt,username:j.user.username,
+    name:j.user.linkedStaffName||j.user.name,email:j.user.email};
+  saveSettings(settings);
 }
-function resetPin(name){
-  if(!name||!settings.pins[name]){toast("No PIN set for "+(name||"this name")+" yet");return false;}
-  if(!confirm("Reset PIN for "+name+" on this phone?\n\nNext login, "+name+" will create a new PIN. Bookings are not deleted."))return false;
-  delete settings.pins[name];saveSettings(settings);pinEntry="";
-  toast("PIN reset for "+name+" — create a new PIN at next login");
-  return true;
-}
-function renderLogin(){
-  Array.prototype.forEach.call($("namePick").querySelectorAll("button"),function(b){
-    b.classList.toggle("on",b.dataset.name===pickedName);
-    b.setAttribute("aria-pressed",b.dataset.name===pickedName?"true":"false");
-  });
-  $("forgotPinBtn").hidden=!(pickedName&&settings.pins[pickedName]);
-  $("pinDots").textContent="●".repeat(pinEntry.length)+"○".repeat(4-pinEntry.length);
-  if(!pickedName)$("pinHint").textContent="Select your name, then enter your PIN.";
-  else if(!settings.pins[pickedName])$("pinHint").textContent="First time for "+pickedName+": create a 4-digit PIN. Remember it — it is saved only on this phone.";
-  else $("pinHint").textContent="Enter PIN for "+pickedName+".";
-}
-(function swipeNames(){
-  var box=$("namePick"),tick=false;
-  box.addEventListener("scroll",function(){
-    if(tick)return;tick=true;
-    requestAnimationFrame(function(){
-      tick=false;
-      var centre=box.scrollLeft+box.clientWidth/2,best=null,bestDist=Infinity;
-      Array.prototype.forEach.call(box.querySelectorAll("button"),function(b){
-        var d=Math.abs((b.offsetLeft+b.offsetWidth/2)-centre);
-        if(d<bestDist){bestDist=d;best=b;}
-      });
-      if(best&&best.dataset.name!==pickedName)selectName(best.dataset.name,false);
-    });
-  },{passive:true});
-})();
-$("forgotPinBtn").onclick=function(){if(resetPin(pickedName))renderLogin();};
-$("resetPinBtn").onclick=function(){
-  if(resetPin(currentUser)){
-    currentUser="";pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:(PEOPLE.indexOf(pickedName)>=0?pickedName:PEOPLE[0]);
-    $("appView").hidden=true;$("loginView").hidden=false;renderLogin();centreName(pickedName,false);
-  }
-};
-(function buildPad(){
-  var pad=$("pinPad");
-  ["1","2","3","4","5","6","7","8","9","","0","⌫"].forEach(function(k){
-    var b=document.createElement("button");b.type="button";b.textContent=k;
-    if(!k)b.style.visibility="hidden";
-    b.onclick=function(){
-      if(!pickedName){toast("Select your name first");return;}
-      if(k==="⌫")pinEntry=pinEntry.slice(0,-1);
-      else if(pinEntry.length<4)pinEntry+=k;
-      renderLogin();
-      if(pinEntry.length===4)tryPin();
-    };
-    pad.appendChild(b);
-  });
-})();
-function tryPin(){
-  var name=pickedName,pin=pinEntry;
-  hashPin(name,pin).then(function(h){
-    if(!settings.pins[name]){
-      settings.pins[name]=h;settings.lastName=name;saveSettings(settings);
-      toast("PIN set for "+name+" ✓");enterApp(name);
-    }else if(settings.pins[name]===h){
-      settings.lastName=name;saveSettings(settings);enterApp(name);
-    }else{
-      pinEntry="";renderLogin();toast("Wrong PIN — try again");
-    }
-  });
-}
-function enterApp(name){
-  currentUser=name;pinEntry="";
+function enterApp(user){
+  currentUsername=user.username;
+  currentUser=user.linkedStaffName||user.name||user.username;
   $("loginView").hidden=true;$("appView").hidden=false;
-  $("whoLabel").textContent="👤 "+name;
+  $("whoLabel").textContent="👤 "+currentUser;
+  var al=$("accountLabel");if(al)al.textContent="Logged in as "+user.username+(user.email?" · "+user.email:"");
   $("bkDate").value=todayStr();
   hideForm();currentTab="dash";prevTab="dash";applyTab();render();syncNow(true);
 }
-$("lockBtn").onclick=function(){
-  currentUser="";pinEntry="";
-  $("appView").hidden=true;$("loginView").hidden=false;renderLogin();centreName(pickedName,false);
+function forceLogout(message){
+  settings.session=null;saveSettings(settings);
+  currentUser="";currentUsername="";
+  $("appView").hidden=true;$("loginView").hidden=false;showAuth("login");
+  if(message){authMsg(message);toast(message);}
+}
+$("loginForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var username=$("loginUsername").value.trim().toLowerCase(),password=$("loginPassword").value;
+  if(!username||!password){authMsg("Enter username and password.");return;}
+  $("loginBtn").disabled=true;authMsg("Logging in…");
+  authPost({action:"login",username:username,password:password}).then(function(j){
+    $("loginBtn").disabled=false;$("loginPassword").value="";
+    if(!j||!j.ok){
+      if(j&&j.code==="NOT_APPROVED"&&j.status==="pending"){showAuth("pending");return;}
+      authMsg((j&&j.error)||"Login failed");return;
+    }
+    saveSession(j);
+    if(j.user.mustChangePassword){showAuth("change");authMsg("Set your new password to continue.");return;}
+    toast("Welcome "+(j.user.linkedStaffName||j.user.name)+" ✓");enterApp(j.user);
+  }).catch(function(){ $("loginBtn").disabled=false;authMsg("Network error — try again."); });
+});
+$("signupForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var payload={action:"signup",name:$("signupName").value.trim(),email:$("signupEmail").value.trim(),
+    username:$("signupUsername").value.trim().toLowerCase(),password:$("signupPassword").value};
+  if(!payload.name||!payload.email||!payload.username||payload.password.length<8){
+    authMsg("Fill name, email, username and password (min 8 characters).");return;
+  }
+  $("signupBtn").disabled=true;authMsg("Signing up…");
+  authPost(payload).then(function(j){
+    $("signupBtn").disabled=false;$("signupPassword").value="";
+    if(!j||!j.ok){authMsg((j&&j.error)||"Signup failed");return;}
+    $("loginUsername").value=payload.username;
+    showAuth("pending");
+  }).catch(function(){ $("signupBtn").disabled=false;authMsg("Network error — try again."); });
+});
+function doChangePassword(current,next,btn,done){
+  if(!authSession()){forceLogout("Login again.");return;}
+  if(!current||!next||next.length<8){toast("New password must be at least 8 characters");return;}
+  if(btn)btn.disabled=true;
+  authPost({action:"changePassword",token:authSession().token,currentPassword:current,newPassword:next}).then(function(j){
+    if(btn)btn.disabled=false;
+    if(!j||!j.ok){toast((j&&j.error)||"Password change failed");return;}
+    saveSession(j);toast("Password changed ✓");if(done)done(j);
+  }).catch(function(){ if(btn)btn.disabled=false;toast("Network error — try again"); });
+}
+$("changePwForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  doChangePassword($("changeCurrent").value,$("changeNew").value,$("changePwBtn"),function(j){
+    $("changeCurrent").value="";$("changeNew").value="";enterApp(j.user);
+  });
+});
+$("changePwSettingsBtn").onclick=function(){
+  doChangePassword($("setCurrentPw").value,$("setNewPw").value,this,function(){
+    $("setCurrentPw").value="";$("setNewPw").value="";
+  });
 };
+$("lockBtn").onclick=function(){
+  var sess=authSession();
+  if(sess)authPost({action:"logout",token:sess.token}).catch(function(){});
+  forceLogout("Logged out.");
+};
+/* Restore approved session on reopen; expired session goes back to login. */
+(function restoreSession(){
+  var sess=authSession();
+  if(sess&&Number(sess.expiresAt)>Date.now()){
+    enterApp({username:sess.username,name:sess.name,linkedStaffName:sess.name,email:sess.email});
+  }else{
+    if(sess){settings.session=null;saveSettings(settings);}
+    showAuth("login");
+  }
+})();
 
 /* ---------- bookings UI ---------- */
 function selDate(){return $("bkDate").value||todayStr();}
@@ -736,7 +764,7 @@ function renderTable(date){
   var p=date.split("-");var base=Date.UTC(+p[0],+p[1]-1,+p[2])/60000;
   var active=bookings.filter(function(b){return !b.deleted&&b.status!=="cancelled";});
   function hitAt(h){var s=base+h*60,e=s+60;for(var i=0;i<active.length;i++){var a=bkAbs(active[i]);if(s<a[1]&&a[0]<e)return active[i];}return null;}
-  var html='<div class="tt-head2"><div class="tt-title">Booking Timetable</div><div class="tt-date2"><span>🗓 <b>'+esc(fmtDate(date))+'</b></span><span>🕐 12:00 AM — 12:00 AM next day</span><span><b>24 HOURS</b></span></div></div>';
+  var html='<div class="tt-head2"><div class="tt-title">Booking Timetable</div><div class="tt-date2"><span><svg class="ic ic-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg> <b>'+esc(fmtDate(date))+'</b></span><span><svg class="ic ic-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg> 12:00 AM — 12:00 AM next day</span><span><b>24 HOURS</b></span></div></div>';
   html+='<div class="tt-statusbar"><span>STATUS</span><span class="tt-pill free">● FREE</span><span class="tt-pill booked">● BOOKED</span><span>Tap a green slot to book</span></div>';
   html+='<div class="tt-chips tt-grid">';
   for(var h=0;h<24;h++){
@@ -891,11 +919,7 @@ document.addEventListener("visibilitychange",function(){
   if(!document.hidden)syncNow(true);
 });
 setInterval(function(){if(!document.hidden)syncNow(true);},30000);
-$("refreshNamesBtn").onclick=function(){syncNow(false);};
-renderNamePick();
-renderLogin();
-requestAnimationFrame(function(){centreName(pickedName,false);});
-syncNow(true); /* fetch latest staff names before login, so new staff can sign in */
+
 </script>
 </body>
 </html>
