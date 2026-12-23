@@ -167,6 +167,33 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .tt-chip.free{background:linear-gradient(160deg,rgba(74,222,128,.42),rgba(22,163,74,.24) 45%,rgba(5,46,22,.78))}
 .tt-chip.booked{background:linear-gradient(160deg,rgba(248,113,113,.42),rgba(185,28,28,.28) 45%,rgba(69,10,10,.82))}
 @media(max-width:380px){.tt-grid{gap:6px;padding:10px}.tt-chip{min-height:62px;border-radius:14px}.tt-chip .h{font-size:12.5px}}
+
+/* Analyst + Notes tabs */
+.appnav{grid-template-columns:1fr 1fr auto 1fr 1fr;gap:2px;padding-left:8px;padding-right:8px}
+.appnav button{font-size:10.5px;padding:7px 1px}
+.appnav button .ni{font-size:18px;position:relative}
+.nav-badge{position:absolute;top:-7px;right:-14px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e0524d;color:#fff;font-size:10px;font-weight:900;line-height:17px;text-align:center}
+.an-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 2px 0}
+.an-head h2{margin:0;font-size:17px}
+.an-filter{flex:none;width:auto;min-height:36px;padding:6px 8px;font-size:12px;font-weight:800}
+.an-sec{margin:16px 2px 0;font-weight:900;font-size:14px}
+.an-row{display:flex;align-items:center;gap:10px}
+.an-main{flex:1;min-width:0}
+.an-name{font-weight:900;overflow-wrap:anywhere}
+.an-sub{color:var(--muted);font-size:12px;margin-top:2px;line-height:1.5;overflow-wrap:anywhere}
+.an-hrs{flex:none;text-align:right}
+.an-hrs b{display:block;font-size:17px;color:var(--th2)}
+.an-hrs span{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.04em}
+.an-row.inactive{border-color:rgba(240,118,111,.45)}
+.an-days{color:#ffb4ae;font-weight:900}
+.wa-follow{flex:none;min-height:36px;padding:7px 11px;border-radius:999px;border:1px solid rgba(37,211,102,.65);background:rgba(37,211,102,.18);color:#d9ffe5;text-decoration:none;font-size:12px;font-weight:900;display:inline-flex;align-items:center}
+.note-type{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;border:1px solid var(--line)}
+.note-type.need{color:#e8c26a;border-color:rgba(232,194,106,.55);background:rgba(232,194,106,.10)}
+.note-type.complaint{color:#ffb4ae;border-color:rgba(240,118,111,.55);background:rgba(224,82,77,.10)}
+.note-type.general{color:#7db8e8;border-color:rgba(96,165,250,.5);background:rgba(59,130,246,.10)}
+.note-done{opacity:.62}.note-done .an-name{text-decoration:line-through}
+.note-status{font-weight:900}.note-status.pending{color:#e8c26a}.note-status.done{color:var(--th2)}
+textarea.inp{min-height:74px;resize:vertical;font-family:inherit}
 </style>
 </head>
 <body>
@@ -247,10 +274,40 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
       <p class="hint">Add to home screen: Safari → Share → Add to Home Screen.</p>
     </div>
     </div>
+
+    <div id="analystView" hidden>
+      <div class="an-head"><h2>📊 Analyst</h2>
+        <select class="inp an-filter" id="anFilter" aria-label="Analyst period">
+          <option value="month" selected>This month</option>
+          <option value="lastmonth">Last month</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div id="analystList"></div>
+    </div>
+    <div id="notesView" hidden>
+      <div class="card">
+        <h2>📝 Add note / task</h2>
+        <label class="fl" for="noteType">Type</label>
+        <select class="inp" id="noteType">
+          <option value="Need">🧾 Need — e.g. cricket ball, football</option>
+          <option value="Complaint">⚠️ Complaint — e.g. repair lights</option>
+          <option value="General">📌 General</option>
+        </select>
+        <label class="fl" for="noteText">Note</label>
+        <textarea class="inp" id="noteText" placeholder="Write the note for Akmal…"></textarea>
+        <button class="btn primary" id="noteAddBtn" style="margin-top:12px">Add note</button>
+        <p class="hint">Your name, date and time are added automatically. Akmal sees it in his ledger and marks it done.</p>
+      </div>
+      <div class="an-sec">Notes &amp; tasks</div>
+      <div class="list" id="notesList"></div>
+    </div>
     <nav class="appnav" aria-label="Booking tabs">
       <button type="button" id="navDash" class="on" aria-selected="true"><span class="ni">▦</span>Dashboard</button>
-      <button type="button" id="navAdd" class="nav-add" aria-label="Add booking" aria-selected="false"><span class="nav-plus">＋</span></button>
       <button type="button" id="navBooking" aria-selected="false"><span class="ni">📋</span>Booking</button>
+      <button type="button" id="navAdd" class="nav-add" aria-label="Add booking" aria-selected="false"><span class="nav-plus">＋</span></button>
+      <button type="button" id="navAnalyst" aria-selected="false"><span class="ni">📊</span>Analyst</button>
+      <button type="button" id="navNotes" aria-selected="false"><span class="ni">📝<span class="nav-badge" id="notesNavBadge" hidden></span></span>Notes</button>
     </nav>
   </section>
 </div>
@@ -258,7 +315,7 @@ body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 <script>
 "use strict";
 var BKEY="championsArenaStaffBookings.v1", SKEY="championsArenaStaffSettings.v1";
-var FALLBACK_PEOPLE=["Jalal","Jezeel","Ziya"];
+var FALLBACK_PEOPLE=["Akmal","Jalal","Jezeel","Ziya"];
 var PEOPLE=FALLBACK_PEOPLE.slice();
 var DEFAULT_SYNC_URL="https://script.google.com/macros/s/AKfycbwVc4E18l34zdUvW_LGvapcPHMobUfvrObgdplOje-5AppORUTUIdnrJWEmW_uZJ9rDBg/exec";
 var DEFAULT_SYNC_KEY="champions-arena-2026";
@@ -367,6 +424,129 @@ function merge(remote){
   return changed;
 }
 
+
+/* ---------- Analyst + Notes ---------- */
+var NKEY="championsArenaStaffNotes.v1";
+function cleanNote(x){
+  if(!x||typeof x!=="object")return null;
+  var type=(["Need","Complaint","General"].indexOf(x.type)>=0)?x.type:"General";
+  var created=Number(x.createdAt)||Date.now();
+  return {id:String(x.id||uid()),type:type,text:String(x.text||"").trim().slice(0,500),
+    addedBy:cleanActor(x.addedBy)||"Staff",createdAt:created,
+    updatedAt:Number(x.updatedAt)||created,done:!!x.done,
+    doneBy:cleanActor(x.doneBy),doneAt:Number(x.doneAt)||0,deleted:!!x.deleted};
+}
+function loadNotes(){try{var a=JSON.parse(localStorage.getItem(NKEY));if(Array.isArray(a))return a.map(cleanNote).filter(function(n){return n&&n.text;});}catch(e){}return [];}
+var bkNotes=loadNotes();
+function saveNotes(){try{localStorage.setItem(NKEY,JSON.stringify(bkNotes));}catch(e){toast("Storage full");}}
+function noteWins(c,cur){
+  if(!cur)return true;
+  if(c.updatedAt!==cur.updatedAt)return c.updatedAt>cur.updatedAt;
+  if(!!c.done!==!!cur.done)return !!c.done; /* tie: done wins */
+  return !!c.deleted&&!cur.deleted;
+}
+function mergeNotes(remote){
+  if(!Array.isArray(remote))return false;
+  var map={},changed=false;
+  bkNotes.forEach(function(n){map[n.id]=n;});
+  remote.forEach(function(r){
+    var c=cleanNote(r);if(!c||!c.text)return;
+    var cur=map[c.id];
+    if(noteWins(c,cur)){if(cur&&cur.createdAt&&cur.createdAt<c.createdAt)c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
+  });
+  if(changed){bkNotes=Object.keys(map).map(function(k){return map[k];});saveNotes();}
+  return changed;
+}
+function pendingNotes(){return bkNotes.filter(function(n){return !n.deleted&&!n.done;}).length;}
+function custKey(b){
+  var d=String(b.phone||"").replace(/\D/g,"");
+  if(d.length>10)d=d.slice(-10);
+  if(d.length>=7)return "p:"+d;
+  return "n:"+String(b.customer||"").trim().toLowerCase().replace(/\s+/g," ");
+}
+function dateDiffDays(fromDs,toDs){
+  var a=fromDs.split("-"),b=toDs.split("-");
+  return Math.round((Date.UTC(+b[0],+b[1]-1,+b[2])-Date.UTC(+a[0],+a[1]-1,+a[2]))/86400000);
+}
+function analystCustomers(list,filter,today){
+  today=today||todayStr();
+  var prefix="";
+  if(filter==="month")prefix=today.slice(0,7);
+  else if(filter==="lastmonth"){var y=+today.slice(0,4),m=+today.slice(5,7)-1;if(m===0){m=12;y--;}prefix=y+"-"+String(m).padStart(2,"0");}
+  var map={};
+  (list||[]).forEach(function(b){
+    if(!b||b.deleted||b.status==="cancelled")return;
+    if(prefix&&b.date.indexOf(prefix)!==0)return;
+    var k=custKey(b);
+    if(!map[k])map[k]={key:k,name:b.customer,phone:b.phone||"",hours:0,count:0,lastDate:b.date,sport:b.sport};
+    var c=map[k];c.hours+=Number(b.hours)||bkHours(b);c.count++;
+    if(b.date>=c.lastDate){c.lastDate=b.date;c.name=b.customer;if(b.phone)c.phone=b.phone;c.sport=b.sport;}
+  });
+  return Object.keys(map).map(function(k){var c=map[k];c.hours=Math.round(c.hours*100)/100;return c;})
+    .filter(function(c){return c.count>1;}) /* repeated customers only */
+    .sort(function(a,b){return b.hours-a.hours||b.count-a.count||a.name.localeCompare(b.name);});
+}
+function inactiveCustomers(list,today){
+  today=today||todayStr();
+  var map={};
+  (list||[]).forEach(function(b){
+    if(!b||b.deleted||b.status==="cancelled")return;
+    var k=custKey(b);
+    if(!map[k])map[k]={key:k,name:b.customer,phone:b.phone||"",hours:0,count:0,lastDate:"",future:false,sport:b.sport};
+    var c=map[k];
+    if(b.date>=today)c.future=true;
+    else{c.hours+=Number(b.hours)||bkHours(b);c.count++;
+      if(b.date>=c.lastDate){c.lastDate=b.date;c.name=b.customer;if(b.phone)c.phone=b.phone;c.sport=b.sport;}}
+  });
+  return Object.keys(map).map(function(k){var c=map[k];c.hours=Math.round(c.hours*100)/100;c.daysSince=c.lastDate?dateDiffDays(c.lastDate,today):0;return c;})
+    .filter(function(c){return !c.future&&c.lastDate&&c.daysSince>=10;})
+    .sort(function(a,b){return b.daysSince-a.daysSince||b.hours-a.hours;});
+}
+function canFollowUp(user){return String(user||"").trim().toLowerCase()==="akmal";}
+function followUpHref(c){
+  var base=waHref(c.phone);if(!base)return "";
+  var msg="Assalamu alaikum "+c.name+" 😊 It's been "+c.daysSince+" days since your last game at Champions Arena — we miss seeing you on the turf! Your sport is waiting for you ⚽🏏 Book your slot and come play again. Reply here to reserve your time. — Champions Arena, Gurunagar, Nellikatta";
+  return base+"?text="+encodeURIComponent(msg);
+}
+function fmtHoursShort(h){return (Math.round(h*100)/100).toString().replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1")+" hr";}
+function renderAnalyst(){
+  var el=$("analystList");if(!el)return;
+  var filter=$("anFilter")?$("anFilter").value:"month";
+  var cust=analystCustomers(bookings,filter);
+  var inactive=inactiveCustomers(bookings);
+  var html='<div class="an-sec">Repeated customers</div>';
+  if(!cust.length)html+='<div class="empty">No repeated customers in this period yet.</div>';
+  else html+='<div class="list">'+cust.map(function(c){
+    return '<div class="row"><div class="an-row"><div class="an-main"><div class="an-name">'+esc(c.name)+(c.count>1?' <span class="note-type general">×'+c.count+' repeat</span>':'')+'</div>'+
+      '<div class="an-sub">'+(c.phone?esc(c.phone):"No number")+' · '+c.count+' booking'+(c.count===1?"":"s")+' · Last booked '+esc(fmtDate(c.lastDate))+'</div></div>'+
+      '<div class="an-hrs"><b>'+fmtHoursShort(c.hours)+'</b><span>BOOKED</span></div></div></div>';
+  }).join("")+'</div>';
+  html+='<div class="an-sec">⏰ Not booked for 10+ days</div>';
+  if(!inactive.length)html+='<div class="empty">Everyone has played recently ✓</div>';
+  else html+='<div class="list">'+inactive.map(function(c){
+    var wa=(canFollowUp(currentUser)&&c.phone)?'<a class="wa-follow" href="'+followUpHref(c)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':"";
+    return '<div class="row inactive"><div class="an-row"><div class="an-main"><div class="an-name">'+esc(c.name)+'</div>'+
+      '<div class="an-sub">'+(c.phone?esc(c.phone):"No number")+' · Last played '+esc(fmtDate(c.lastDate))+' · <span class="an-days">'+c.daysSince+' days ago</span></div></div>'+
+      '<div class="an-hrs"><b>'+fmtHoursShort(c.hours)+'</b><span>BOOKED</span></div>'+wa+'</div></div>';
+  }).join("")+'</div>';
+  if(inactive.length&&!canFollowUp(currentUser))html+='<p class="hint">WhatsApp follow-up is sent only by Akmal from the official turf number.</p>';
+  el.innerHTML=html;
+}
+function renderNotes(){
+  var badge=$("notesNavBadge");
+  if(badge){var p=pendingNotes();badge.hidden=!p;badge.textContent=p>99?"99+":String(p);}
+  var el=$("notesList");if(!el)return;
+  var list=bkNotes.filter(function(n){return !n.deleted;}).slice()
+    .sort(function(a,b){return (a.done-b.done)||(b.createdAt-a.createdAt);});
+  if(!list.length){el.innerHTML='<div class="empty">No notes yet. Add a need or complaint above.</div>';return;}
+  el.innerHTML=list.map(function(n){
+    return '<div class="row'+(n.done?" note-done":"")+'"><div class="an-name">'+esc(n.text)+'</div>'+
+      '<div class="an-sub"><span class="note-type '+n.type.toLowerCase()+'">'+esc(n.type)+'</span> · Added by <b>'+esc(n.addedBy)+'</b> · '+esc(fmtCreatedAt(n.createdAt))+'</div>'+
+      '<div class="an-sub">'+(n.done?'<span class="note-status done">✓ Done</span>'+(n.doneBy?' by <b>'+esc(n.doneBy)+'</b>':'')+(n.doneAt?' · '+esc(fmtCreatedAt(n.doneAt)):'')
+        :'<span class="note-status pending">● Pending</span> — waiting for Akmal')+'</div></div>';
+  }).join("");
+}
+
 /* ---------- dynamic staff list (from Abdul's ledger, cached on this phone) ---------- */
 function cleanStaffNames(list){
   if(!Array.isArray(list))return [];
@@ -382,6 +562,7 @@ function cleanStaffNames(list){
 function applyStaffNames(list){
   var names=cleanStaffNames(list);
   if(!names.length)return false; /* old script / no list: keep cache or fallback */
+  if(!names.some(function(n){return n.toLowerCase()==="akmal";}))names.unshift("Akmal"); /* Akmal staff login always available (official number) */
   var changed=JSON.stringify(names)!==JSON.stringify(PEOPLE);
   PEOPLE=names;
   settings.staffNames=names;saveSettings(settings);
@@ -414,12 +595,13 @@ function syncNow(silent){
   if(syncBusy){syncPending=true;return Promise.resolve(false);}
   syncBusy=true;syncStatus("Syncing…");
   return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",key:effectiveSyncKey(),bookings:bookings})})
+    body:JSON.stringify({action:"sync",role:"staff",key:effectiveSyncKey(),bookings:bookings,notes:bkNotes})})
   .then(function(r){return r.json();})
   .then(function(j){
     syncBusy=false;
     if(!j||!j.ok)throw new Error((j&&j.error)||"Sync failed");
     merge(j.bookings||[]);
+    mergeNotes(j.notes||[]);
     var staffChanged=Array.isArray(j.staffNames)?applyStaffNames(j.staffNames):false;
     render();
     syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
@@ -439,6 +621,7 @@ function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(function(){
 /* ---------- PIN login (local to this phone) ---------- */
 PEOPLE=cleanStaffNames(settings.staffNames);
 if(!PEOPLE.length)PEOPLE=FALLBACK_PEOPLE.slice();
+if(!PEOPLE.some(function(n){return n.toLowerCase()==="akmal";}))PEOPLE.unshift("Akmal");
 var pickedName=settings.lastName&&PEOPLE.indexOf(settings.lastName)>=0?settings.lastName:PEOPLE[0];
 var pinEntry="",currentUser="";
 function hashPin(name,pin){
@@ -580,6 +763,7 @@ function render(){
   var day=bookings.filter(function(b){return !b.deleted&&b.date===date;})
     .sort(function(a,b){return bkMins(a.start)-bkMins(b.start);});
   renderTable(date);
+  renderAnalyst();renderNotes();
   if(!day.length){
     $("list").innerHTML='<div class="booked-head"><span>Booked List</span><small>'+esc(fmtDate(date))+'</small></div><div class="empty">No bookings on '+esc(fmtDate(date))+'.<br>Tap ＋ below to add a booking.</div>';
     return;
@@ -623,7 +807,9 @@ function applyTab(){
   $("dashView").hidden=currentTab!=="dash";
   $("bookingView").hidden=currentTab!=="booking";
   $("addView").hidden=currentTab!=="add";
-  [["navDash","dash"],["navAdd","add"],["navBooking","booking"]].forEach(function(pair){
+  $("analystView").hidden=currentTab!=="analyst";
+  $("notesView").hidden=currentTab!=="notes";
+  [["navDash","dash"],["navBooking","booking"],["navAdd","add"],["navAnalyst","analyst"],["navNotes","notes"]].forEach(function(pair){
     var b=$(pair[0]),on=currentTab===pair[1];
     b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");
   });
@@ -652,8 +838,18 @@ function showForm(b){
 }
 function hideForm(){$("formCard").hidden=true;editingId=null;$("fCustomer").value="";$("fPhone").value="";}
 $("navDash").onclick=function(){setTab("dash");};
-$("navAdd").onclick=function(){setTab("add");};
 $("navBooking").onclick=function(){setTab("booking");};
+$("navAdd").onclick=function(){setTab("add");};
+$("navAnalyst").onclick=function(){setTab("analyst");renderAnalyst();};
+$("navNotes").onclick=function(){setTab("notes");renderNotes();};
+$("anFilter").onchange=function(){renderAnalyst();};
+$("noteAddBtn").onclick=function(){
+  var text=$("noteText").value.trim();
+  if(!text){toast("Write the note first");$("noteText").focus();return;}
+  var now=Date.now();
+  bkNotes.push({id:uid(),type:$("noteType").value,text:text.slice(0,500),addedBy:currentUser||"Staff",createdAt:now,updatedAt:now,done:false,doneBy:"",doneAt:0,deleted:false});
+  $("noteText").value="";saveNotes();renderNotes();toast("Note added ✓ Akmal will see it");syncNow(true);
+};
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 $("prevDay").onclick=function(){$("bkDate").value=shiftDate(selDate(),-1);render();};
