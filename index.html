@@ -297,7 +297,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .datebar .inp{border-radius:999px;text-align:center;font-weight:800}
 .bk-datenav{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
 .bk-datenav .navbtn{width:32px;height:36px;border-radius:999px}
-.bk-datepills{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.bk-datepills{position:relative;display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .bk-datepills::-webkit-scrollbar{display:none}
 .bk-datepill{flex:none;min-width:48px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font:inherit;cursor:pointer;text-align:center;line-height:1.15}
 .bk-datepill small{display:block;font-size:9px;font-weight:800;text-transform:uppercase}
@@ -1035,13 +1035,18 @@ var bkLastSwipeAt=0,bkLastArrowTap=0;
 
 function bkDatePillHtml(ds,sel){
   var d=new Date(ds+"T12:00:00");
-  var lab=ds===todayStr()?"Today":d.toLocaleDateString("en-IN",{weekday:"short"});
+  var lab=ds===todayStr()?"● Today":d.toLocaleDateString("en-IN",{weekday:"short"});
   return '<button type="button" class="bk-datepill'+(ds===sel?" on":"")+(ds===todayStr()?" today":"")+'" data-bk-godate="'+ds+'" aria-label="'+esc(fmtDate(ds))+'"'+(ds===sel?' aria-current="date"':'')+'><small>'+lab+'</small><b>'+d.getDate()+' '+d.toLocaleDateString("en-IN",{month:"short"})+'</b></button>';
 }
 function bkCenterPill(pills,smooth){
-  var on=pills&&pills.querySelector(".bk-datepill.on");if(!on)return;
-  var left=Math.max(0,on.offsetLeft-(pills.clientWidth-on.offsetWidth)/2);
+  var on=pills&&pills.querySelector(".bk-datepill.on");if(!on||!pills.clientWidth)return;
+  var pr=pills.getBoundingClientRect(),orr=on.getBoundingClientRect();
+  var left=Math.max(0,pills.scrollLeft+(orr.left+orr.width/2)-(pr.left+pills.clientWidth/2));
   if(smooth&&pills.scrollTo)pills.scrollTo({left:left,behavior:"smooth"});else pills.scrollLeft=left;
+}
+function bkCenterAllDatePills(){
+  Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),function(p){bkCenterPill(p,false);});
+  setTimeout(function(){Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),function(p){bkCenterPill(p,false);});},120);
 }
 function bkDateNavHtml(date,hint){
   var pills="";
@@ -1068,7 +1073,7 @@ function bkBindDateNavRoot(root){
   var pills=root.querySelector(".bk-datepills");
   if(pills){
     requestAnimationFrame(function(){bkCenterPill(pills,false);});
-    setTimeout(function(){bkCenterPill(pills,false);},60);
+    setTimeout(function(){bkCenterPill(pills,false);},60);setTimeout(function(){bkCenterPill(pills,false);},300);
     var extending=false;
     pills.onscroll=function(){
       if(extending)return;
@@ -1162,7 +1167,7 @@ function applyTab(){
 }
 function setTab(tab){
   if(tab==="add"){showForm();return;}
-  currentTab=tab;applyTab();window.scrollTo(0,0);
+  currentTab=tab;applyTab();window.scrollTo(0,0);bkCenterAllDatePills();
 }
 var editingId=null;
 function showForm(b){
