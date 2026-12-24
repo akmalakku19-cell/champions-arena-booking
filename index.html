@@ -297,12 +297,14 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .datebar .inp{border-radius:999px;text-align:center;font-weight:800}
 .bk-datenav{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
 .bk-datenav .navbtn{width:32px;height:36px;border-radius:999px}
-.bk-datepills{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:2px}
+.bk-datepills{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
 .bk-datepills::-webkit-scrollbar{display:none}
 .bk-datepill{flex:none;min-width:48px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font:inherit;cursor:pointer;text-align:center;line-height:1.15}
 .bk-datepill small{display:block;font-size:9px;font-weight:800;text-transform:uppercase}
 .bk-datepill b{font-size:13px;color:var(--ink)}
-.bk-datepill.on{background:linear-gradient(135deg,#0c8a5f,#07523a);border-color:rgba(74,222,128,.55);color:#dcfce7}
+.bk-datepill{scroll-snap-align:center;transition:transform .18s,box-shadow .18s}
+.bk-datepill.on{background:linear-gradient(135deg,#10b981,#065f46);border:2px solid #f5d67b;color:#fff;transform:scale(1.12);box-shadow:0 0 0 2px rgba(245,214,123,.25),0 6px 18px rgba(16,185,129,.45);z-index:1;position:relative}
+.bk-datepill.on b{font-size:14px}
 .bk-datepill.today:not(.on){border-color:rgba(217,180,95,.55)}
 .bk-filter{display:flex;gap:6px;margin:4px 0 8px}.bk-filter button{flex:1;padding:6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.bk-filter button.on{background:linear-gradient(135deg,#0c8a5f,#07523a);color:#fff;border-color:rgba(74,222,128,.55)}
 .bk-swipehint{font-size:10px;color:var(--muted);text-align:center;margin:0 0 2px}
@@ -1029,16 +1031,22 @@ function bkFilterHtml(){return '<div class="bk-filter" role="group" aria-label="
 function bkBindFilter(root){if(!root)return;Array.prototype.forEach.call(root.querySelectorAll("[data-bk-filter]"),function(b){b.onclick=function(){bkListFilter=b.dataset.bkFilter;render();};});}
 function bkApplyFilter(day){return day.filter(function(b){return bkListFilter==="all"||(bkListFilter==="cancelled"?b.status==="cancelled":b.status!=="cancelled");});}
 function bkGoDate(ds){$("bkDate").value=ds;render();}
-var bkLastSwipeAt=0;
+var bkLastSwipeAt=0,bkLastArrowTap=0;
+
+function bkDatePillHtml(ds,sel){
+  var d=new Date(ds+"T12:00:00");
+  var lab=ds===todayStr()?"Today":d.toLocaleDateString("en-IN",{weekday:"short"});
+  return '<button type="button" class="bk-datepill'+(ds===sel?" on":"")+(ds===todayStr()?" today":"")+'" data-bk-godate="'+ds+'" aria-label="'+esc(fmtDate(ds))+'"'+(ds===sel?' aria-current="date"':'')+'><small>'+lab+'</small><b>'+d.getDate()+' '+d.toLocaleDateString("en-IN",{month:"short"})+'</b></button>';
+}
+function bkCenterPill(pills,smooth){
+  var on=pills&&pills.querySelector(".bk-datepill.on");if(!on)return;
+  var left=Math.max(0,on.offsetLeft-(pills.clientWidth-on.offsetWidth)/2);
+  if(smooth&&pills.scrollTo)pills.scrollTo({left:left,behavior:"smooth"});else pills.scrollLeft=left;
+}
 function bkDateNavHtml(date,hint){
   var pills="";
-  for(var off=-3;off<=6;off++){
-    var ds=shiftDate(date,off),d=new Date(ds+"T12:00:00");
-    var wd=d.toLocaleDateString("en-IN",{weekday:"short"});
-    var lab=ds===todayStr()?"Today":wd;
-    pills+='<button type="button" class="bk-datepill'+(ds===date?" on":"")+(ds===todayStr()?" today":"")+'" data-bk-godate="'+ds+'" aria-label="'+esc(fmtDate(ds))+'"'+(ds===date?' aria-current="date"':'')+'><small>'+lab+'</small><b>'+d.getDate()+' '+d.toLocaleDateString("en-IN",{month:"short"})+'</b></button>';
-  }
-  return '<div class="bk-datenav"><button type="button" class="navbtn" data-bk-godate="'+shiftDate(date,-1)+'" aria-label="Previous day">‹</button><div class="bk-datepills" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn" data-bk-godate="'+shiftDate(date,1)+'" aria-label="Next day">›</button></div><p class="bk-swipehint">Swipe '+(hint||"list")+' ◀ ▶ or tap a date</p>';
+  for(var off=-45;off<=90;off++)pills+=bkDatePillHtml(shiftDate(date,off),date);
+  return '<div class="bk-datenav"><button type="button" class="navbtn bk-arrow" data-bk-godate="'+shiftDate(date,-1)+'" aria-label="Previous day" title="Double-tap: Today">‹</button><div class="bk-datepills" data-sel="'+date+'" data-first="'+shiftDate(date,-45)+'" data-last="'+shiftDate(date,90)+'" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn bk-arrow" data-bk-godate="'+shiftDate(date,1)+'" aria-label="Next day" title="Double-tap: Today">›</button></div><p class="bk-swipehint">Scroll dates ∞ · double-tap arrow = Today</p>';
 }
 function bkBindSwipe(el){
   if(!el||el.dataset.swipeBound)return;el.dataset.swipeBound="1";
@@ -1052,11 +1060,41 @@ function bkBindSwipe(el){
 }
 function bkBindDateNavRoot(root){
   if(!root)return;
-  Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate]"),function(btn){
-    btn.onclick=function(){if(Date.now()-bkLastSwipeAt<400)return;bkGoDate(btn.dataset.bkGodate);};
-  });
-  var on=root.querySelector(".bk-datepill.on"),pills=root.querySelector(".bk-datepills");
-  if(on&&pills)pills.scrollLeft=Math.max(0,on.offsetLeft-(pills.clientWidth-on.offsetWidth)/2);
+  function bindBtn(btn){
+    btn.onclick=function(){if(Date.now()-bkLastSwipeAt<400)return;var now=Date.now();if(btn.classList.contains("bk-arrow")&&now-bkLastArrowTap<450){bkLastArrowTap=0;bkGoDate(todayStr());return;}if(btn.classList.contains("bk-arrow"))bkLastArrowTap=now;bkGoDate(btn.dataset.bkGodate);};
+    btn.ondblclick=function(e){e.preventDefault();bkGoDate(todayStr());};
+  }
+  Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate]"),bindBtn);
+  var pills=root.querySelector(".bk-datepills");
+  if(pills){
+    requestAnimationFrame(function(){bkCenterPill(pills,false);});
+    setTimeout(function(){bkCenterPill(pills,false);},60);
+    var extending=false;
+    pills.onscroll=function(){
+      if(extending)return;
+      var sel=pills.dataset.sel;
+      if(pills.scrollLeft+pills.clientWidth>pills.scrollWidth-240){
+        extending=true;var last=pills.dataset.last,html="";
+        for(var i=1;i<=60;i++){last=shiftDate(last,1);html+=bkDatePillHtml(last,sel);}
+        pills.dataset.last=last;
+        var tmp=document.createElement("div");tmp.innerHTML=html;
+        while(tmp.firstChild){var node=tmp.firstChild;pills.appendChild(node);bindBtn(node);}
+        extending=false;
+      }else if(pills.scrollLeft<240){
+        extending=true;var first=pills.dataset.first,html2="",dates=[];
+        for(var j=1;j<=60;j++){first=shiftDate(first,-1);dates.unshift(first);}
+        dates.forEach(function(ds){html2+=bkDatePillHtml(ds,sel);});
+        pills.dataset.first=first;
+        var before=pills.scrollWidth;
+        var tmp2=document.createElement("div");tmp2.innerHTML=html2;
+        var frag=document.createDocumentFragment();
+        while(tmp2.firstChild){var n2=tmp2.firstChild;bindBtn(n2);frag.appendChild(n2);}
+        pills.insertBefore(frag,pills.firstChild);
+        pills.scrollLeft+=pills.scrollWidth-before;
+        extending=false;
+      }
+    };
+  }
 }
 function bkBindDateNav(){
   bkBindDateNavRoot($("list"));bkBindFilter($("list"));bkBindSwipe($("list"));
