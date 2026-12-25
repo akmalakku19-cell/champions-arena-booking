@@ -1,7 +1,7 @@
 /* Champions Arena staff bookings — minimal service worker.
    Network-first so staff always get the latest app; cache is only an
    offline fallback. Sync/API calls (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v6";
+var CACHE = "ca-staff-v7";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",

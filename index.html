@@ -297,12 +297,12 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .datebar .inp{border-radius:999px;text-align:center;font-weight:800}
 .bk-datenav{display:flex;align-items:center;gap:6px;margin:2px 0 4px}
 .bk-datenav .navbtn{width:32px;height:36px;border-radius:999px}
-.bk-datepills{position:relative;display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.bk-datepills{position:relative;display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 2px;-webkit-overflow-scrolling:touch}
 .bk-datepills::-webkit-scrollbar{display:none}
 .bk-datepill{flex:none;min-width:48px;padding:5px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font:inherit;cursor:pointer;text-align:center;line-height:1.15}
 .bk-datepill small{display:block;font-size:9px;font-weight:800;text-transform:uppercase}
 .bk-datepill b{font-size:13px;color:var(--ink)}
-.bk-datepill{scroll-snap-align:center;transition:transform .18s,box-shadow .18s}
+.bk-datepill{transition:box-shadow .18s}
 .bk-datepill.on{background:linear-gradient(135deg,#10b981,#065f46);border:2px solid #f5d67b;color:#fff;transform:scale(1.12);box-shadow:0 0 0 2px rgba(245,214,123,.25),0 6px 18px rgba(16,185,129,.45);z-index:1;position:relative}
 .bk-datepill.on b{font-size:14px}
 .bk-datepill.today:not(.on){background:linear-gradient(135deg,rgba(245,214,123,.38),rgba(217,180,95,.16));border:2px solid #f5d67b;color:#f5d67b;transform:scale(1.06);box-shadow:0 0 0 2px rgba(245,214,123,.28),0 4px 14px rgba(245,214,123,.35);z-index:1;position:relative}
@@ -1040,15 +1040,20 @@ function bkDatePillHtml(ds,sel){
   var lab=ds===todayStr()?"● Today":d.toLocaleDateString("en-IN",{weekday:"short"});
   return '<button type="button" class="bk-datepill'+(ds===sel?" on":"")+(ds===todayStr()?" today":"")+'" data-bk-godate="'+ds+'" aria-label="'+esc(fmtDate(ds))+'"'+(ds===sel?' aria-current="date"':'')+'><small>'+lab+'</small><b>'+d.getDate()+' '+d.toLocaleDateString("en-IN",{month:"short"})+'</b></button>';
 }
-function bkCenterPill(pills,smooth){
+function bkCenterPill(pills){
   var on=pills&&pills.querySelector(".bk-datepill.on");if(!on||!pills.clientWidth)return;
+  /* Exact centre: offsetLeft is measured inside the strip itself (strip is
+     position:relative), so selected pill centre == strip centre. No
+     scroll-snap (iOS snapped back to the previous pill) and no smooth
+     scroll, so arrowing back to Today lands Today dead centre. */
+  pills.scrollLeft=Math.max(0,Math.round(on.offsetLeft+on.offsetWidth/2-pills.clientWidth/2));
   var pr=pills.getBoundingClientRect(),orr=on.getBoundingClientRect();
-  var left=Math.max(0,pills.scrollLeft+(orr.left+orr.width/2)-(pr.left+pills.clientWidth/2));
-  if(smooth&&pills.scrollTo)pills.scrollTo({left:left,behavior:"smooth"});else pills.scrollLeft=left;
+  var delta=(orr.left+orr.width/2)-(pr.left+pr.width/2);
+  if(Math.abs(delta)>1)pills.scrollLeft=Math.max(0,pills.scrollLeft+delta);
 }
 function bkCenterAllDatePills(){
-  Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),function(p){bkCenterPill(p,false);});
-  setTimeout(function(){Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),function(p){bkCenterPill(p,false);});},120);
+  function go(){Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),bkCenterPill);}
+  go();requestAnimationFrame(go);setTimeout(go,120);
 }
 function bkDateNavHtml(date,hint){
   var pills="";
@@ -1074,8 +1079,8 @@ function bkBindDateNavRoot(root){
   Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate]"),bindBtn);
   var pills=root.querySelector(".bk-datepills");
   if(pills){
-    requestAnimationFrame(function(){bkCenterPill(pills,false);});
-    setTimeout(function(){bkCenterPill(pills,false);},60);setTimeout(function(){bkCenterPill(pills,false);},300);
+    bkCenterPill(pills);requestAnimationFrame(function(){bkCenterPill(pills);});
+    setTimeout(function(){bkCenterPill(pills);},60);setTimeout(function(){bkCenterPill(pills);},300);
     var extending=false;
     pills.onscroll=function(){
       if(extending)return;
