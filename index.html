@@ -885,19 +885,42 @@ function cleanStaffMeta(list){
 function loadStaffMeta(){try{return cleanStaffMeta(JSON.parse(localStorage.getItem(MKEY)));}catch(e){return[];}}
 var staffMeta=loadStaffMeta();
 function saveStaffMeta(){try{localStorage.setItem(MKEY,JSON.stringify(staffMeta));}catch(e){}}
+var NKEY="championsArenaStaffNames.v1",linkedStaffName="";
+function loadStaffNames(){try{var a=JSON.parse(localStorage.getItem(NKEY));return Array.isArray(a)?a.filter(function(x){return typeof x==="string"&&x.trim();}):[];}catch(e){return[];}}
+var staffNamesList=loadStaffNames();
+function saveStaffNames(){try{localStorage.setItem(NKEY,JSON.stringify(staffNamesList));}catch(e){}}
+function attAlias(n){var k=String(n||"").trim().toLowerCase();return (k==="ak"||k==="akmal"||k==="abdul")?"ak":k;}
+function attSameName(a,b){return attAlias(a)===attAlias(b)&&attAlias(a)!=="";}
+function attKnownNames(){
+  var out=[],seen={};
+  function add(n){n=String(n||"").trim();if(!n||n.toLowerCase()==="abdul")return;var k=attAlias(n);if(seen[k])return;seen[k]=1;out.push(n);}
+  ["Jalal","Jezeel","AK","Zaki","Ziya","Guest"].forEach(function(n){
+    if(staffMeta.some(function(m){return attSameName(m.name,n);})||staffNamesList.some(function(x){return attSameName(x,n);})||attendance.some(function(r){return r.value>0&&attSameName(r.staffName,n);}))add(n);});
+  staffMeta.forEach(function(m){add(m.name);});
+  staffNamesList.forEach(add);
+  attendance.forEach(function(r){if(r.value>0)add(r.staffName);});
+  if(currentUser)add(currentUser);
+  return out.length?out:["Jalal","Jezeel","AK","Zaki","Ziya","Guest"];
+}
+function attIsLinked(){
+  if(linkedStaffName)return true;
+  if(!currentUser)return false;
+  return staffMeta.some(function(m){return attSameName(m.name,currentUser);})||staffNamesList.some(function(x){return attSameName(x,currentUser);})||attendance.some(function(r){return attSameName(r.staffName,currentUser);});
+}
 function metaFor(name){
   var k=String(name||"").trim().toLowerCase(),found=null;
-  staffMeta.forEach(function(m,i){if(m.name.toLowerCase()===k)found={meta:m,index:i};});
+  staffMeta.forEach(function(m,i){if(m.name.toLowerCase()===k||attAlias(m.name)===attAlias(k))found={meta:m,index:i};});
   if(found)return found;
   var h=0,nm=String(name||"");for(var i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;
   return {meta:{name:cleanActor(name),salaryType:"monthly",color:"",fg:""},index:h};
 }
 var ATT_KNOWN_COLORS={jalal:0,jezeel:1,ak:2,akmal:2,zaki:3,ziya:4,guest:5};
 function attColor(name){
+  var known=ATT_KNOWN_COLORS[String(name||"").trim().toLowerCase()];
+  if(known!=null){var kc=ATT_COLORS[known%ATT_COLORS.length];return{bg:kc[0],fg:kc[1]};}
   var f=metaFor(name);
   if(f.meta.color)return{bg:f.meta.color,fg:f.meta.fg||"#ffffff"};
-  var known=ATT_KNOWN_COLORS[String(name||"").trim().toLowerCase()];
-  var c=ATT_COLORS[(known!=null?known:f.index)%ATT_COLORS.length];return{bg:c[0],fg:c[1]};
+  var c=ATT_COLORS[f.index%ATT_COLORS.length];return{bg:c[0],fg:c[1]};
 }
 function mySalaryType(){return metaFor(currentUser).meta.salaryType;}
 function cleanAttendance(x){
@@ -961,7 +984,7 @@ function mergeAttendance(remote,rejected){
 }
 function setMyAttendance(date,value){
   if(!currentUser){toast("Login first");return false;}
-  if(staffMeta.length&&!staffMeta.some(function(m){return m.name.toLowerCase()===String(currentUser).toLowerCase();})){
+  if(!attIsLinked()){
     attMsg("Your login is not linked to a staff card yet. Ask Akmal to link it in his ledger.");
     toast("⚠️ Login not linked to staff card — ask Akmal");
     return false;
@@ -1028,7 +1051,7 @@ function renderAttendance(){
       setMyAttendance(ds,cur===0?1:(cur===1?2:0));
     };
   });
-  var legendNames=staffMeta.length?staffMeta.map(function(x){return x.name;}):["Jalal","Jezeel","AK","Zaki","Ziya","Guest"];
+  var legendNames=attKnownNames();
   $("attLegend").innerHTML=legendNames.map(function(n){var c=attColor(n);
     return'<span><i style="background:'+c.bg+'"></i>'+esc(n)+'</span>';}).join("");
   if(!hourly){$("attHoursBox").hidden=true;attHoursDate=null;}
@@ -1131,7 +1154,9 @@ function syncNow(silent,forceFull){
     }
     merge(j.bookings||[],j.rejectedBookings||[]);
     mergeNotes(j.notes||[]);
-    if(Array.isArray(j.staffMeta)&&j.staffMeta.length){staffMeta=cleanStaffMeta(j.staffMeta);saveStaffMeta();}
+    if(Array.isArray(j.staffNames)&&j.staffNames.length){staffNamesList=j.staffNames;saveStaffNames();}
+    if(j.linkedStaffName)linkedStaffName=String(j.linkedStaffName);
+    if(Array.isArray(j.staffMeta)&&j.staffMeta.length){var incomingMeta=cleanStaffMeta(j.staffMeta);incomingMeta.forEach(function(m){var ix=-1;staffMeta.forEach(function(x,i){if(attSameName(x.name,m.name))ix=i;});if(ix>=0)staffMeta[ix]=m;else staffMeta.push(m);});saveStaffMeta();}
     mergeAttendance(j.attendance||[],j.rejectedAttendance||[]);
     render();renderAttendance();
     if($("attWrap").classList.contains("on")&&!(j.rejectedAttendance||[]).length)attMsg("Synced ✓ "+((j.attendance||[]).filter(function(r){return r&&r.value>0;}).length)+" attendance marks from ledger/staff.");
@@ -1197,7 +1222,7 @@ function saveSession(j){
 }
 function enterApp(user){
   currentUsername=user.username;
-  currentUser=user.linkedStaffName||user.name||user.username;
+  linkedStaffName=user.linkedStaffName||"";currentUser=user.linkedStaffName||user.name||user.username;
   $("loginView").hidden=true;$("appView").hidden=false;
   $("whoLabel").textContent="👤 "+currentUser;
   var al=$("accountLabel");if(al)al.textContent="Logged in as "+user.username+(user.email?" · "+user.email:"");
