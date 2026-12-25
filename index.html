@@ -343,18 +343,22 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .att-x{width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:15px;cursor:pointer}
 .att-month{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
 .att-month b{flex:1;text-align:center;font-size:15px}
-.att-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.att-dow{text-align:center;font-size:10px;font-weight:900;color:var(--muted);padding:2px 0}
-.att-day{min-height:58px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--ink);font:inherit;cursor:pointer;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+.att-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.att-dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:3px 0}
+.att-day{position:relative;min-height:74px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:#0a0f0c;color:var(--ink);font:inherit;cursor:pointer;padding:0;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .att-day.blank{visibility:hidden}
-.att-day .n{font-size:13px;font-weight:900;line-height:1}
-.att-day.today{border-color:#f5d67b;box-shadow:inset 0 0 0 1px rgba(245,214,123,.55)}
-.att-day.mine{box-shadow:inset 0 0 0 2px #fff}
-.att-day:disabled{opacity:.34;cursor:not-allowed}
-.att-names{display:flex;flex-direction:column;gap:2px;width:100%}
-.att-name{font-size:9px;font-weight:900;line-height:1.25;border-radius:6px;padding:2px 3px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.att-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11px;color:var(--muted)}
-.att-legend i{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:4px}
+.att-day .n{position:absolute;top:6px;left:0;right:0;z-index:2;text-align:center;font-size:14px;font-weight:900;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.att-day.today{border:2px solid #f0b429;box-shadow:0 0 0 1px rgba(240,180,41,.45),inset 0 0 0 1px rgba(240,180,41,.35)}
+.att-day.mine{box-shadow:inset 0 0 0 2px rgba(255,255,255,.92)}
+.att-day.today.mine{box-shadow:0 0 0 1px rgba(240,180,41,.45),inset 0 0 0 2px rgba(255,255,255,.92)}
+.att-day:disabled{opacity:.5;cursor:not-allowed}
+.att-names{position:absolute;inset:0;display:flex;flex-direction:column}
+.att-name{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;padding:18px 2px 4px;font-size:11px;font-weight:800;line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.30)}
+.att-names.multi .att-name{padding:2px 2px;font-size:10px}
+.att-names.multi .att-name:first-child{padding-top:17px}
+.att-name+.att-name{border-top:2px solid rgba(255,255,255,.55)}
+.att-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.att-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .att-hours{display:flex;gap:8px;align-items:center;margin-top:12px}
 .att-hours .inp{flex:1}
 .att-msg{margin-top:10px;font-size:12px;line-height:1.45;color:#fde68a;min-height:17px}
@@ -888,10 +892,12 @@ function metaFor(name){
   var h=0,nm=String(name||"");for(var i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;
   return {meta:{name:cleanActor(name),salaryType:"monthly",color:"",fg:""},index:h};
 }
+var ATT_KNOWN_COLORS={jalal:0,jezeel:1,ak:2,akmal:2,zaki:3,ziya:4,guest:5};
 function attColor(name){
   var f=metaFor(name);
   if(f.meta.color)return{bg:f.meta.color,fg:f.meta.fg||"#ffffff"};
-  var c=ATT_COLORS[f.index%ATT_COLORS.length];return{bg:c[0],fg:c[1]};
+  var known=ATT_KNOWN_COLORS[String(name||"").trim().toLowerCase()];
+  var c=ATT_COLORS[(known!=null?known:f.index)%ATT_COLORS.length];return{bg:c[0],fg:c[1]};
 }
 function mySalaryType(){return metaFor(currentUser).meta.salaryType;}
 function cleanAttendance(x){
@@ -925,7 +931,12 @@ function attMap(){
 function presentOn(date){
   var map=attMap(),out=[];
   Object.keys(map).forEach(function(k){var r=map[k];if(r.date===date&&r.value>0)out.push(r);});
-  return out.sort(function(a,b){return a.staffName.localeCompare(b.staffName);});
+  return out.sort(function(a,b){
+    var ia=metaFor(a.staffName).index,ib=metaFor(b.staffName).index;
+    var ka=ATT_KNOWN_COLORS[String(a.staffName).trim().toLowerCase()],
+        kb=ATT_KNOWN_COLORS[String(b.staffName).trim().toLowerCase()];
+    if(!staffMeta.length&&ka!=null&&kb!=null)return ka-kb;
+    return ia-ib||a.staffName.localeCompare(b.staffName);});
 }
 function myAttendance(date){
   var r=attMap()[attKey(currentUser,date)];
@@ -974,10 +985,10 @@ function setMyAttendance(date,value){
 }
 var attCursor=(function(){var p=todayStr().split("-");return{y:+p[0],m:+p[1]};})(),attHoursDate=null;
 function attMsg(m){var el=$("attMsg");if(el)el.textContent=m||"";}
-function attLabel(r){
-  var short=r.staffName.split(/\s+/)[0];
-  if(metaFor(r.staffName).meta.salaryType==="hourly")return short+" "+(Math.round(r.value*100)/100)+"h";
-  return r.value===2?short+" ★":short;
+function attLabel(r,multi){
+  var nm=multi?r.staffName.split(/\s+/)[0]:r.staffName;
+  if(metaFor(r.staffName).meta.salaryType==="hourly")return nm+" "+(Math.round(r.value*100)/100)+"h";
+  return r.value===2?nm+" ★":nm;
 }
 function renderAttendance(){
   var cal=$("attCal");if(!cal)return;
@@ -993,10 +1004,14 @@ function renderAttendance(){
   for(var d=1;d<=dim;d++){
     var ds=prefix+String(d).padStart(2,"0"),here=presentOn(ds);
     var mine=here.some(function(r){return r.staffName.toLowerCase()===String(currentUser).toLowerCase();});
-    var names=here.map(function(r){var c=attColor(r.staffName);
-      return'<span class="att-name" style="background:'+c.bg+';color:'+c.fg+'" title="'+esc(r.staffName)+'">'+esc(attLabel(r))+'</span>';}).join("");
-    html+='<button type="button" class="att-day'+(ds===today?" today":"")+(mine?" mine":"")+'" data-att-date="'+ds+'"'+(ds>today?" disabled":"")+
-      ' aria-label="'+esc(fmtDate(ds)+(here.length?": "+here.map(function(r){return r.staffName;}).join(", "):": nobody present"))+'"><span class="n">'+d+'</span><span class="att-names">'+names+'</span></button>';
+    var multi=here.length>1;
+    var names=here.length?'<span class="att-names'+(multi?" multi":"")+'">'+here.map(function(r){var c=attColor(r.staffName);
+      return'<span class="att-name" style="color:'+c.fg+'" title="'+esc(r.staffName)+'">'+esc(attLabel(r,multi))+'</span>';}).join("")+'</span>':"";
+    var cellStyle="";
+    if(here.length===1)cellStyle=' style="background:'+attColor(here[0].staffName).bg+'"';
+    else if(multi){var seg=100/here.length;cellStyle=' style="background:linear-gradient(to bottom,'+here.map(function(r,i){return attColor(r.staffName).bg+" "+(i*seg)+"% "+((i+1)*seg)+"%";}).join(",")+')"';}
+    html+='<button type="button" class="att-day'+(here.length?" has-att":"")+(ds===today?" today":"")+(mine?" mine":"")+'"'+cellStyle+' data-att-date="'+ds+'"'+(ds>today?" disabled":"")+
+      ' aria-label="'+esc(fmtDate(ds)+(here.length?": "+here.map(function(r){return r.staffName+(r.value===2?" double day":"");}).join(", "):": nobody present"))+'"><span class="n">'+d+'</span>'+names+'</button>';
   }
   cal.innerHTML=html;
   Array.prototype.forEach.call(cal.querySelectorAll("[data-att-date]"),function(b){
@@ -1013,7 +1028,7 @@ function renderAttendance(){
       setMyAttendance(ds,cur===0?1:(cur===1?2:0));
     };
   });
-  var legendNames=staffMeta.length?staffMeta.map(function(x){return x.name;}):presentOn(today).map(function(r){return r.staffName;});
+  var legendNames=staffMeta.length?staffMeta.map(function(x){return x.name;}):["Jalal","Jezeel","AK","Zaki","Ziya","Guest"];
   $("attLegend").innerHTML=legendNames.map(function(n){var c=attColor(n);
     return'<span><i style="background:'+c.bg+'"></i>'+esc(n)+'</span>';}).join("");
   if(!hourly){$("attHoursBox").hidden=true;attHoursDate=null;}
@@ -1025,25 +1040,94 @@ function openAttendance(){
 }
 function closeAttendance(){$("attWrap").classList.remove("on");}
 
-/* ---------- sync (bookings only, via Apps Script endpoint) ---------- */
-var syncBusy=false,syncTimer=null,syncPending=false;
+/* ---------- sync (bookings only, via Apps Script endpoint) ----------
+   Fast sync: only records changed since the last successful sync are
+   sent (full send on first sync after opening, on manual Sync, and
+   every 10 minutes to heal any drift), and the server answers a
+   tiny "unchanged" reply when nothing new exists. No keepalive:
+   browsers cap keepalive bodies at 64KB and the full booking list
+   passed that, which made sync fail outright. 25s timeout with
+   automatic retry (server BUSY / network / timeout); sync is
+   idempotent, so retrying can never duplicate a booking. */
+var syncBusy=false,syncTimer=null,syncPending=false,syncPendingFull=false;
+var syncSnapshot=null,syncKnownHash="",syncKnownUser="",syncLastFullAt=0,syncRetryTimer=null;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
 function authSession(){var s=loadStoredSession();return s&&s.token?s:null;} /* sync errors never invalidate */
-function syncNow(silent){
+function stableJson(v){
+  if(!v||typeof v!=="object")return JSON.stringify(v);
+  if(Array.isArray(v))return "["+v.map(stableJson).join(",")+"]";
+  return "{"+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+":"+stableJson(v[k]);}).join(",")+"}";
+}
+function snapshotOf(list,keyFn){
+  var m={};(list||[]).forEach(function(r){if(r)m[keyFn(r)]=stableJson(r);});return m;
+}
+function deltaOf(list,snap,keyFn){
+  if(!snap)return (list||[]).slice();
+  return (list||[]).filter(function(r){return r&&snap[keyFn(r)]!==stableJson(r);});
+}
+function syncFetch(url,payload,attempt){
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var killer=ctrl?setTimeout(function(){ctrl.abort();},25000):null;
+  var opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)};
+  if(ctrl)opts.signal=ctrl.signal;
+  return fetch(url,opts).then(function(r){return r.json();}).then(function(j){
+    if(killer)clearTimeout(killer);
+    if(j&&j.code==="BUSY"&&attempt<3){
+      syncStatus("Sync busy — retrying automatically ("+(attempt+2)+"/4)…");
+      return new Promise(function(res){setTimeout(res,attempt===0?3000:8000);})
+        .then(function(){return syncFetch(url,payload,attempt+1);});
+    }
+    return j;
+  }).catch(function(e){
+    if(killer)clearTimeout(killer);
+    if(attempt<3){
+      syncStatus("Sync slow — retrying automatically ("+(attempt+2)+"/4)…");
+      return new Promise(function(res){setTimeout(res,attempt===0?3000:8000);})
+        .then(function(){return syncFetch(url,payload,attempt+1);});
+    }
+    throw new Error(e&&e.name==="AbortError"?"timed out":((e&&e.message)||"network error"));
+  });
+}
+function syncNow(silent,forceFull){
   var url=effectiveSyncUrl(),sess=authSession();
   if(!sess){syncStatus("Login required — bookings sync only for approved staff.");return Promise.resolve(false);}
   if(!url){syncStatus("Sync unavailable — bookings stay on this phone. Tell Abdul.");if(!silent)toast("Sync unavailable — tell Abdul");return Promise.resolve(false);}
-  if(syncBusy){syncPending=true;return Promise.resolve(false);}
+  if(syncBusy){syncPending=true;if(forceFull)syncPendingFull=true;return Promise.resolve(false);}
+  if(syncKnownUser!==sess.username){syncKnownUser=sess.username;syncKnownHash="";syncSnapshot=null;}
+  var full=!!forceFull||!syncSnapshot||(Date.now()-syncLastFullAt>10*60*1000);
+  var bkKey=function(b){return String(b.id);};
+  var ntKey=function(n){return String(n.id);};
+  var atKeyFn=function(r){return attKey(r.staffName,r.date);};
+  /* Staff send only their OWN attendance: sending everyone's made the
+     server reject the rest on every sync. */
+  var ownAttendance=attendance.filter(function(r){
+    return r&&String(r.staffName||"").toLowerCase()===String(currentUser||"").toLowerCase();});
+  var sentSnapshot={b:snapshotOf(bookings,bkKey),n:snapshotOf(bkNotes,ntKey),a:snapshotOf(ownAttendance,atKeyFn)};
+  var payload={action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,
+    bookings:full?bookings:deltaOf(bookings,syncSnapshot&&syncSnapshot.b,bkKey),
+    notes:full?bkNotes:deltaOf(bkNotes,syncSnapshot&&syncSnapshot.n,ntKey),
+    attendance:full?ownAttendance:deltaOf(ownAttendance,syncSnapshot&&syncSnapshot.a,atKeyFn)};
+  if(syncKnownHash)payload.knownHash=syncKnownHash;
   syncBusy=true;syncStatus("Syncing…");
-  return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,bookings:bookings,notes:bkNotes,attendance:attendance}) /* staff sync: token only, never a sync key */})
-  .then(function(r){return r.json();})
+  return syncFetch(url,payload,0)
   .then(function(j){
     syncBusy=false;
     if(!j||!j.ok){
       if(j&&(j.code==="AUTH"||j.code==="NOT_APPROVED"||j.code==="MUST_CHANGE_PASSWORD")){syncStatus("Sync paused — still logged in. "+(j.error||"Tap Sync to retry."));if(!silent)toast("Still logged in — sync will retry");return false;}
       throw new Error((j&&j.error)||"Sync failed");
+    }
+    syncSnapshot=sentSnapshot;
+    if(full)syncLastFullAt=Date.now();
+    if(j.hash)syncKnownHash=String(j.hash);
+    if(j.unchanged){
+      /* Nothing new on the server; still apply any rejections. */
+      if((j.rejectedBookings||[]).length)merge([],j.rejectedBookings);
+      if((j.rejectedAttendance||[]).length)mergeAttendance([],j.rejectedAttendance);
+      render();renderAttendance();
+      syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
+      if(syncPending){var pf=syncPendingFull;syncPending=false;syncPendingFull=false;syncNow(true,pf);}
+      return true;
     }
     merge(j.bookings||[],j.rejectedBookings||[]);
     mergeNotes(j.notes||[]);
@@ -1063,13 +1147,15 @@ function syncNow(silent){
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
       if(!silent)toast("Synced ✓");
     }
-    if(syncPending){syncPending=false;syncNow(true);}
+    if(syncPending){var pf2=syncPendingFull;syncPending=false;syncPendingFull=false;syncNow(true,pf2);}
     return true;
   }).catch(function(e){
     syncBusy=false;
-    syncStatus("Sync failed ("+e.message+") — booking safe on this phone, tap Sync to retry.");
-    if(!silent)toast("Sync failed — saved on phone");
-    if(syncPending){syncPending=false;setTimeout(function(){syncNow(true);},4000);}
+    syncStatus("Sync failed ("+e.message+") — booking safe on this phone, retrying automatically.");
+    if(!silent)toast("Sync failed — saved on phone, will retry");
+    clearTimeout(syncRetryTimer);
+    syncRetryTimer=setTimeout(function(){syncNow(true);},15000);
+    if(syncPending){syncPending=false;syncPendingFull=false;}
     return false;
   });
 }
@@ -1091,8 +1177,17 @@ $("authTabLogin").onclick=function(){showAuth("login");};
 $("authTabSignup").onclick=function(){showAuth("signup");};
 $("authPendingLoginBtn").onclick=function(){showAuth("login");};
 function authPost(payload){
-  return fetch(effectiveSyncUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
-    .then(function(r){return r.json();});
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var killer=ctrl?setTimeout(function(){ctrl.abort();},30000):null;
+  var opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)};
+  if(ctrl)opts.signal=ctrl.signal;
+  return fetch(effectiveSyncUrl(),opts)
+    .then(function(r){return r.json();})
+    .then(function(j){if(killer)clearTimeout(killer);
+      if(j&&j.code==="BUSY")throw new Error("Server busy — wait a few seconds and tap again");
+      return j;})
+    .catch(function(e){if(killer)clearTimeout(killer);
+      throw new Error(e&&e.name==="AbortError"?"Timed out — check internet and tap again":((e&&e.message)||"Network error"));});
 }
 function saveSession(j){
   sessionGen++;
@@ -1464,7 +1559,7 @@ $("saveBtn").onclick=function(){
     toast("Booking added ✓");
   }
 };
-$("syncBtn").onclick=function(){syncNow(false);};
+$("syncBtn").onclick=function(){syncNow(false,true);};
 $("attBtn").onclick=openAttendance;
 $("attClose").onclick=closeAttendance;
 $("attWrap").addEventListener("click",function(e){if(e.target===$("attWrap"))closeAttendance();});
