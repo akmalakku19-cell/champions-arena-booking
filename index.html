@@ -330,6 +330,34 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .appnav button.on .ni{box-shadow:none}
 .appnav .nav-plus{box-shadow:0 6px 16px rgba(14,159,110,.28)}
 .toast{bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+
+/* Attendance calendar */
+#attBtn{color:#fde68a;border-color:rgba(217,180,95,.55)}
+#attBtn .ic{color:var(--gold)}
+@media(max-width:430px){.topbar{gap:4px;padding-left:9px}.topbar .btn{padding:0 8px;font-size:11px}.topbar .who{font-size:12px}}
+.att-wrap{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center}
+.att-wrap.on{display:flex}
+.att-sheet{width:min(520px,100%);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#0d1c12,#050a07);border:1px solid rgba(217,180,95,.30);border-bottom:none;border-radius:20px 20px 0 0;padding:14px 13px calc(16px + env(safe-area-inset-bottom,0px))}
+.att-head{display:flex;align-items:center;gap:8px}
+.att-head h2{flex:1;margin:0;font-size:16px}
+.att-x{width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:15px;cursor:pointer}
+.att-month{display:flex;align-items:center;gap:8px;margin:12px 0 8px}
+.att-month b{flex:1;text-align:center;font-size:15px}
+.att-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.att-dow{text-align:center;font-size:10px;font-weight:900;color:var(--muted);padding:2px 0}
+.att-day{min-height:58px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--ink);font:inherit;cursor:pointer;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+.att-day.blank{visibility:hidden}
+.att-day .n{font-size:13px;font-weight:900;line-height:1}
+.att-day.today{border-color:#f5d67b;box-shadow:inset 0 0 0 1px rgba(245,214,123,.55)}
+.att-day.mine{box-shadow:inset 0 0 0 2px #fff}
+.att-day:disabled{opacity:.34;cursor:not-allowed}
+.att-names{display:flex;flex-direction:column;gap:2px;width:100%}
+.att-name{font-size:9px;font-weight:900;line-height:1.25;border-radius:6px;padding:2px 3px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11px;color:var(--muted)}
+.att-legend i{display:inline-block;width:9px;height:9px;border-radius:999px;margin-right:4px}
+.att-hours{display:flex;gap:8px;align-items:center;margin-top:12px}
+.att-hours .inp{flex:1}
+.att-msg{margin-top:10px;font-size:12px;line-height:1.45;color:#fde68a;min-height:17px}
 </style>
 </head>
 <body>
@@ -397,6 +425,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
   <section id="appView" hidden>
     <div class="topbar">
       <div class="who" id="whoLabel"></div>
+      <button class="btn ghost" id="attBtn" type="button" aria-label="My attendance"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg><span>Attendance</span></button>
       <button class="btn ghost" id="syncBtn" type="button"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg><span>Sync</span></button>
       <button class="btn ghost" id="lockBtn" type="button" aria-label="Log out"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9"/></svg><span>Logout</span></button>
     </div>
@@ -480,6 +509,22 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
       <button type="button" id="navNotes" aria-selected="false"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h9L19 7.5v13H6z"/><path d="M14.5 3.5v4.5H19M9 12h6M9 15.5h6"/></svg><span class="nav-badge" id="notesNavBadge" hidden></span></span>Notes</button>
     </nav>
   </section>
+</div>
+
+<div class="att-wrap" id="attWrap" role="dialog" aria-modal="true" aria-label="My attendance">
+  <div class="att-sheet">
+    <div class="att-head"><h2>✓ My Attendance</h2><button class="att-x" id="attClose" type="button" aria-label="Close attendance">✕</button></div>
+    <p class="hint" id="attHint"></p>
+    <div class="att-month"><button class="navbtn" id="attPrev" type="button" aria-label="Previous month">‹</button><b id="attMonthTitle"></b><button class="navbtn" id="attNext" type="button" aria-label="Next month">›</button></div>
+    <div class="att-cal" id="attCal"></div>
+    <div class="att-legend" id="attLegend"></div>
+    <div class="att-hours" id="attHoursBox" hidden>
+      <input class="inp" id="attHoursInput" type="number" min="0" max="24" step="0.25" inputmode="decimal" aria-label="Hours worked">
+      <button class="btn primary" id="attHoursSave" type="button">Save hours</button>
+      <button class="btn ghost" id="attHoursClear" type="button">Remove</button>
+    </div>
+    <p class="att-msg" id="attMsg" role="status"></p>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -813,6 +858,173 @@ function renderNotes(){
   }).join("");
 }
 
+
+/* ---------- my attendance (syncs to ledger Staff Register) ----------
+   One record per staff per date; value 0=removed, 1=present,
+   2=double day, or hours for per-hour staff. Newer updatedAt wins.
+   Max 2 distinct staff present per day, enforced here and on server. */
+var AKEY="championsArenaStaffAttendance.v1",MKEY="championsArenaStaffMeta.v1";
+var ATT_COLORS=[["#0a9d6e","#ffffff"],["#2563eb","#ffffff"],["#f59e0b","#2a1a00"],["#7c3aed","#ffffff"],["#e11d48","#ffffff"],["#0891b2","#ffffff"],["#ea580c","#ffffff"],["#4d7c0f","#ffffff"],["#db2777","#ffffff"],["#4f46e5","#ffffff"]];
+function attKey(name,date){return String(name||"").trim().toLowerCase()+"|"+String(date||"");}
+function cleanStaffMeta(list){
+  if(!Array.isArray(list))return[];
+  var seen={},out=[];
+  list.forEach(function(x){
+    if(!x||typeof x!=="object")return;
+    var name=cleanActor(x.name),k=name.toLowerCase();
+    if(!name||k==="abdul"||seen[k])return;seen[k]=1;
+    out.push({name:name,salaryType:(["monthly","daily","hourly"].indexOf(x.salaryType)>=0)?x.salaryType:"monthly",
+      color:/^#[0-9a-fA-F]{6}$/.test(x.color||"")?x.color:"",fg:/^#[0-9a-fA-F]{6}$/.test(x.fg||"")?x.fg:""});
+  });
+  return out.slice(0,50);
+}
+function loadStaffMeta(){try{return cleanStaffMeta(JSON.parse(localStorage.getItem(MKEY)));}catch(e){return[];}}
+var staffMeta=loadStaffMeta();
+function saveStaffMeta(){try{localStorage.setItem(MKEY,JSON.stringify(staffMeta));}catch(e){}}
+function metaFor(name){
+  var k=String(name||"").trim().toLowerCase(),found=null;
+  staffMeta.forEach(function(m,i){if(m.name.toLowerCase()===k)found={meta:m,index:i};});
+  if(found)return found;
+  var h=0,nm=String(name||"");for(var i=0;i<nm.length;i++)h=(h*31+nm.charCodeAt(i))>>>0;
+  return {meta:{name:cleanActor(name),salaryType:"monthly",color:"",fg:""},index:h};
+}
+function attColor(name){
+  var f=metaFor(name);
+  if(f.meta.color)return{bg:f.meta.color,fg:f.meta.fg||"#ffffff"};
+  var c=ATT_COLORS[f.index%ATT_COLORS.length];return{bg:c[0],fg:c[1]};
+}
+function mySalaryType(){return metaFor(currentUser).meta.salaryType;}
+function cleanAttendance(x){
+  if(!x||typeof x!=="object")return null;
+  var name=cleanActor(x.staffName||x.name),date=/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:"";
+  if(!name||name.toLowerCase()==="abdul"||!date)return null;
+  var p=date.split("-"),dt=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
+  if(dt.getUTCFullYear()!==+p[0]||dt.getUTCMonth()!==+p[1]-1||dt.getUTCDate()!==+p[2])return null;
+  var type=metaFor(name).meta.salaryType,v=Number(x.value);
+  if(!isFinite(v)||v<0)v=0;
+  if(type==="hourly")v=Math.min(24,Math.round(v*100)/100);
+  else v=(v>=2)?2:(v>0?1:0);
+  return{staffName:name,date:date,value:v,salaryType:type,updatedAt:Number(x.updatedAt)||0,updatedBy:cleanActor(x.updatedBy)};
+}
+function loadAttendance(){
+  try{var a=JSON.parse(localStorage.getItem(AKEY));if(Array.isArray(a))return a.map(cleanAttendance).filter(Boolean);}catch(e){}
+  return[];
+}
+var attendance=loadAttendance();
+function saveAttendance(){try{localStorage.setItem(AKEY,JSON.stringify(attendance));}catch(e){toast("Storage full");}}
+function attWins(c,cur){
+  if(!cur)return true;
+  if(c.updatedAt!==cur.updatedAt)return c.updatedAt>cur.updatedAt;
+  return c.value===0&&cur.value>0;
+}
+function attMap(){
+  var map={};
+  attendance.forEach(function(r){var k=attKey(r.staffName,r.date);if(attWins(r,map[k]))map[k]=r;});
+  return map;
+}
+function presentOn(date){
+  var map=attMap(),out=[];
+  Object.keys(map).forEach(function(k){var r=map[k];if(r.date===date&&r.value>0)out.push(r);});
+  return out.sort(function(a,b){return a.staffName.localeCompare(b.staffName);});
+}
+function myAttendance(date){
+  var r=attMap()[attKey(currentUser,date)];
+  return r?r.value:0;
+}
+function mergeAttendance(remote,rejected){
+  var changed=false,map=attMap(),rejectedKeys={};
+  (Array.isArray(rejected)?rejected:[]).forEach(function(rj){
+    if(!rj||!rj.date)return;
+    var k=attKey(rj.staffName,rj.date);rejectedKeys[k]=rj;
+    if(rj.serverRecord){var sr=cleanAttendance(rj.serverRecord);if(sr){map[k]=sr;changed=true;}}
+    else if(map[k]){delete map[k];changed=true;} /* server refused: revert optimistic mark */
+  });
+  (Array.isArray(remote)?remote:[]).forEach(function(raw){
+    var c=cleanAttendance(raw);if(!c)return;
+    var k=attKey(c.staffName,c.date);
+    if(rejectedKeys[k]&&!rejectedKeys[k].serverRecord)return;
+    if(attWins(c,map[k])){map[k]=c;changed=true;}
+  });
+  if(changed){attendance=Object.keys(map).map(function(k){return map[k];});saveAttendance();}
+  return changed;
+}
+function setMyAttendance(date,value){
+  if(!currentUser){toast("Login first");return false;}
+  if(staffMeta.length&&!staffMeta.some(function(m){return m.name.toLowerCase()===String(currentUser).toLowerCase();})){
+    attMsg("Your login is not linked to a staff card yet. Ask Akmal to link it in his ledger.");
+    toast("⚠️ Login not linked to staff card — ask Akmal");
+    return false;
+  }
+  if(date>todayStr()){attMsg("Future date attendance cannot be marked.");return false;}
+  var cur=myAttendance(date);
+  if(value>0&&cur===0){
+    var others=presentOn(date).filter(function(r){return r.staffName.toLowerCase()!==currentUser.toLowerCase();});
+    if(others.length>=2){
+      attMsg("Already 2 staff present on "+fmtDate(date)+" ("+others.map(function(r){return r.staffName;}).join(", ")+"). Maximum 2 staff per day.");
+      toast("⚠️ Already 2 staff present that day");
+      return false;
+    }
+  }
+  var map=attMap(),k=attKey(currentUser,date),old=map[k];
+  map[k]={staffName:currentUser,date:date,value:value,salaryType:mySalaryType(),
+    updatedAt:Math.max(Date.now(),(old?Number(old.updatedAt)||0:0)+1),updatedBy:currentUser};
+  attendance=Object.keys(map).map(function(x){return map[x];});
+  saveAttendance();renderAttendance();syncNow(true);
+  return true;
+}
+var attCursor=(function(){var p=todayStr().split("-");return{y:+p[0],m:+p[1]};})(),attHoursDate=null;
+function attMsg(m){var el=$("attMsg");if(el)el.textContent=m||"";}
+function attLabel(r){
+  var short=r.staffName.split(/\s+/)[0];
+  if(metaFor(r.staffName).meta.salaryType==="hourly")return short+" "+(Math.round(r.value*100)/100)+"h";
+  return r.value===2?short+" ★":short;
+}
+function renderAttendance(){
+  var cal=$("attCal");if(!cal)return;
+  var y=attCursor.y,m=attCursor.m,prefix=y+"-"+String(m).padStart(2,"0")+"-";
+  $("attMonthTitle").textContent=new Date(y,m-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+  var hourly=mySalaryType()==="hourly";
+  $("attHint").textContent=hourly
+    ?"Tap a date and enter your hours. Maximum 2 staff present per day."
+    :"Tap a date: absent → present → ★ double day → absent. Maximum 2 staff present per day.";
+  var first=new Date(y,m-1,1),dim=new Date(y,m,0).getDate(),today=todayStr();
+  var html=["Su","Mo","Tu","We","Th","Fr","Sa"].map(function(d){return'<div class="att-dow">'+d+'</div>';}).join("");
+  for(var i=0;i<first.getDay();i++)html+='<div class="att-day blank"></div>';
+  for(var d=1;d<=dim;d++){
+    var ds=prefix+String(d).padStart(2,"0"),here=presentOn(ds);
+    var mine=here.some(function(r){return r.staffName.toLowerCase()===String(currentUser).toLowerCase();});
+    var names=here.map(function(r){var c=attColor(r.staffName);
+      return'<span class="att-name" style="background:'+c.bg+';color:'+c.fg+'" title="'+esc(r.staffName)+'">'+esc(attLabel(r))+'</span>';}).join("");
+    html+='<button type="button" class="att-day'+(ds===today?" today":"")+(mine?" mine":"")+'" data-att-date="'+ds+'"'+(ds>today?" disabled":"")+
+      ' aria-label="'+esc(fmtDate(ds)+(here.length?": "+here.map(function(r){return r.staffName;}).join(", "):": nobody present"))+'"><span class="n">'+d+'</span><span class="att-names">'+names+'</span></button>';
+  }
+  cal.innerHTML=html;
+  Array.prototype.forEach.call(cal.querySelectorAll("[data-att-date]"),function(b){
+    b.onclick=function(){
+      var ds=b.dataset.attDate;attMsg("");
+      if(ds>todayStr()){attMsg("Future date attendance cannot be marked.");return;}
+      if(mySalaryType()==="hourly"){
+        attHoursDate=ds;$("attHoursBox").hidden=false;
+        $("attHoursInput").value=myAttendance(ds)||"";
+        $("attHoursInput").focus();$("attHoursInput").select();
+        return;
+      }
+      var cur=myAttendance(ds);
+      setMyAttendance(ds,cur===0?1:(cur===1?2:0));
+    };
+  });
+  var legendNames=staffMeta.length?staffMeta.map(function(x){return x.name;}):presentOn(today).map(function(r){return r.staffName;});
+  $("attLegend").innerHTML=legendNames.map(function(n){var c=attColor(n);
+    return'<span><i style="background:'+c.bg+'"></i>'+esc(n)+'</span>';}).join("");
+  if(!hourly){$("attHoursBox").hidden=true;attHoursDate=null;}
+}
+function openAttendance(){
+  if(!currentUser){toast("Login first");return;}
+  var p=todayStr().split("-");attCursor={y:+p[0],m:+p[1]};attMsg("");
+  $("attWrap").classList.add("on");renderAttendance();syncNow(true);
+}
+function closeAttendance(){$("attWrap").classList.remove("on");}
+
 /* ---------- sync (bookings only, via Apps Script endpoint) ---------- */
 var syncBusy=false,syncTimer=null,syncPending=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
@@ -825,7 +1037,7 @@ function syncNow(silent){
   if(syncBusy){syncPending=true;return Promise.resolve(false);}
   syncBusy=true;syncStatus("Syncing…");
   return fetch(url,{method:"POST",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},
-    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,bookings:bookings,notes:bkNotes}) /* staff sync: token only, never a sync key */})
+    body:JSON.stringify({action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,bookings:bookings,notes:bkNotes,attendance:attendance}) /* staff sync: token only, never a sync key */})
   .then(function(r){return r.json();})
   .then(function(j){
     syncBusy=false;
@@ -835,7 +1047,13 @@ function syncNow(silent){
     }
     merge(j.bookings||[],j.rejectedBookings||[]);
     mergeNotes(j.notes||[]);
-    render();
+    if(Array.isArray(j.staffMeta)&&j.staffMeta.length){staffMeta=cleanStaffMeta(j.staffMeta);saveStaffMeta();}
+    mergeAttendance(j.attendance||[],j.rejectedAttendance||[]);
+    render();renderAttendance();
+    if(Array.isArray(j.rejectedAttendance)&&j.rejectedAttendance.length){
+      var ra=j.rejectedAttendance.filter(function(x){return x&&String(x.staffName||"").toLowerCase()===String(currentUser).toLowerCase();})[0];
+      if(ra){attMsg(ra.message||"Attendance not accepted — already 2 staff present that day.");toast("⚠️ "+(ra.message||"Attendance not accepted"));}
+    }
     if(Array.isArray(j.rejectedBookings)&&j.rejectedBookings.length){
       var rj=j.rejectedBookings[0];
       syncStatus("⚠️ Overlap rejected — "+(rj.customer||"booking")+" clashes with "+(rj.conflictCustomer||"another booking")+".");
@@ -1246,6 +1464,21 @@ $("saveBtn").onclick=function(){
   }
 };
 $("syncBtn").onclick=function(){syncNow(false);};
+$("attBtn").onclick=openAttendance;
+$("attClose").onclick=closeAttendance;
+$("attWrap").addEventListener("click",function(e){if(e.target===$("attWrap"))closeAttendance();});
+$("attPrev").onclick=function(){attCursor.m--;if(attCursor.m<1){attCursor.m=12;attCursor.y--;}attMsg("");renderAttendance();};
+$("attNext").onclick=function(){attCursor.m++;if(attCursor.m>12){attCursor.m=1;attCursor.y++;}attMsg("");renderAttendance();};
+$("attHoursSave").onclick=function(){
+  if(!attHoursDate)return;
+  var hrs=Number($("attHoursInput").value);
+  if(!isFinite(hrs)||hrs<0||hrs>24){attMsg("Enter hours between 0 and 24.");return;}
+  if(setMyAttendance(attHoursDate,Math.round(hrs*100)/100)){$("attHoursBox").hidden=true;attHoursDate=null;toast("Hours saved ✓");}
+};
+$("attHoursClear").onclick=function(){
+  if(!attHoursDate)return;
+  if(setMyAttendance(attHoursDate,0)){$("attHoursBox").hidden=true;attHoursDate=null;toast("Attendance removed");}
+};
 document.addEventListener("visibilitychange",function(){
   if(!document.hidden)syncNow(true);
 });
