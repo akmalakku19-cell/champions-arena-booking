@@ -309,6 +309,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .bk-datepill.today:not(.on) small{color:#f5d67b}
 .bk-datepill.today:not(.on) b{color:#ffe9a8}
 .bk-filter{display:flex;gap:6px;margin:4px 0 8px}.bk-filter button{flex:1;padding:6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.bk-filter button.on{background:linear-gradient(135deg,#0c8a5f,#07523a);color:#fff;border-color:rgba(74,222,128,.55)}
+.bk-todaybtn{font:inherit;font-size:10px;font-weight:800;color:#f5d67b;background:rgba(245,214,123,.14);border:1px solid rgba(245,214,123,.55);border-radius:999px;padding:2px 10px;cursor:pointer;vertical-align:middle}
 .bk-swipehint{font-size:10px;color:var(--muted);text-align:center;margin:0 0 2px}
 .booked-head small{padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.035);white-space:nowrap}
 .tt-title{font-size:15px}
@@ -1033,7 +1034,7 @@ function bkFilterHtml(){return '<div class="bk-filter" role="group" aria-label="
 function bkBindFilter(root){if(!root)return;Array.prototype.forEach.call(root.querySelectorAll("[data-bk-filter]"),function(b){b.onclick=function(){bkListFilter=b.dataset.bkFilter;render();};});}
 function bkApplyFilter(day){return day.filter(function(b){return bkListFilter==="all"||(bkListFilter==="cancelled"?b.status==="cancelled":b.status!=="cancelled");});}
 function bkGoDate(ds){$("bkDate").value=ds;render();}
-var bkLastSwipeAt=0,bkLastArrowTap=0;
+var bkLastSwipeAt=0;
 
 function bkDatePillHtml(ds,sel){
   var d=new Date(ds+"T12:00:00");
@@ -1049,7 +1050,7 @@ function bkCenterPill(pills){
   pills.scrollLeft=Math.max(0,Math.round(on.offsetLeft+on.offsetWidth/2-pills.clientWidth/2));
   var pr=pills.getBoundingClientRect(),orr=on.getBoundingClientRect();
   var delta=(orr.left+orr.width/2)-(pr.left+pr.width/2);
-  if(Math.abs(delta)>1)pills.scrollLeft=Math.max(0,pills.scrollLeft+delta);
+  if(Math.abs(delta)>1){pills.scrollLeft=Math.max(0,pills.scrollLeft+delta);orr=on.getBoundingClientRect();delta=(orr.left+orr.width/2)-(pr.left+pr.width/2);if(Math.abs(delta)>1)pills.scrollLeft=Math.max(0,pills.scrollLeft+delta);}
 }
 function bkCenterAllDatePills(){
   function go(){Array.prototype.forEach.call(document.querySelectorAll(".bk-datepills"),bkCenterPill);}
@@ -1058,7 +1059,7 @@ function bkCenterAllDatePills(){
 function bkDateNavHtml(date,hint){
   var pills="";
   for(var off=-45;off<=90;off++)pills+=bkDatePillHtml(shiftDate(date,off),date);
-  return '<div class="bk-datenav"><button type="button" class="navbtn bk-arrow" data-bk-godate="'+shiftDate(date,-1)+'" aria-label="Previous day" title="Double-tap: Today">‹</button><div class="bk-datepills" data-sel="'+date+'" data-first="'+shiftDate(date,-45)+'" data-last="'+shiftDate(date,90)+'" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn bk-arrow" data-bk-godate="'+shiftDate(date,1)+'" aria-label="Next day" title="Double-tap: Today">›</button></div><p class="bk-swipehint">Scroll dates ∞ · double-tap arrow = Today</p>';
+  return '<div class="bk-datenav"><button type="button" class="navbtn bk-arrow" data-bk-step="-1" aria-label="Previous day">‹</button><div class="bk-datepills" data-sel="'+date+'" data-first="'+shiftDate(date,-45)+'" data-last="'+shiftDate(date,90)+'" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn bk-arrow" data-bk-step="1" aria-label="Next day">›</button></div><p class="bk-swipehint">Scroll dates ∞ · <button type="button" class="bk-todaybtn" data-bk-godate="'+todayStr()+'">● Today</button></p>';
 }
 function bkBindSwipe(el){
   if(!el||el.dataset.swipeBound)return;el.dataset.swipeBound="1";
@@ -1073,10 +1074,9 @@ function bkBindSwipe(el){
 function bkBindDateNavRoot(root){
   if(!root)return;
   function bindBtn(btn){
-    btn.onclick=function(){if(Date.now()-bkLastSwipeAt<400)return;var now=Date.now();if(btn.classList.contains("bk-arrow")&&now-bkLastArrowTap<450){bkLastArrowTap=0;bkGoDate(todayStr());return;}if(btn.classList.contains("bk-arrow"))bkLastArrowTap=now;bkGoDate(btn.dataset.bkGodate);};
-    btn.ondblclick=function(e){e.preventDefault();bkGoDate(todayStr());};
+    btn.onclick=function(){if(Date.now()-bkLastSwipeAt<400)return;if(btn.dataset.bkStep){bkGoDate(shiftDate(selDate(),+btn.dataset.bkStep));return;}bkGoDate(btn.dataset.bkGodate);};
   }
-  Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate]"),bindBtn);
+  Array.prototype.forEach.call(root.querySelectorAll("[data-bk-godate],[data-bk-step]"),bindBtn);
   var pills=root.querySelector(".bk-datepills");
   if(pills){
     bkCenterPill(pills);requestAnimationFrame(function(){bkCenterPill(pills);});
