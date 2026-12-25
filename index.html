@@ -1060,7 +1060,7 @@ function bkCenterAllDatePills(){
 function bkDateNavHtml(date,hint){
   var pills="";
   for(var off=-45;off<=90;off++)pills+=bkDatePillHtml(shiftDate(date,off),date);
-  return '<div class="bk-datenav"><button type="button" class="navbtn bk-arrow" data-bk-step="-1" aria-label="Back to today">‹</button><div class="bk-datepills" data-sel="'+date+'" data-first="'+shiftDate(date,-45)+'" data-last="'+shiftDate(date,90)+'" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn bk-arrow" data-bk-step="1" aria-label="Back to today">›</button></div><p class="bk-swipehint">Scroll dates ∞ · arrow = Today</p>';
+  return '<div class="bk-datenav"><button type="button" class="navbtn bk-arrow" data-bk-step="-1" aria-label="Back to today">‹</button><div class="bk-datepills" data-sel="'+date+'" data-first="'+shiftDate(date,-45)+'" data-last="'+shiftDate(date,90)+'" role="group" aria-label="Booking dates">'+pills+'</div><button type="button" class="navbtn bk-arrow" data-bk-step="1" aria-label="Back to today">›</button></div><p class="bk-swipehint"><button type="button" class="bk-todaybtn" data-bk-godate="'+todayStr()+'">● Today</button></p>';
 }
 function bkBindSwipe(el){
   if(!el||el.dataset.swipeBound)return;el.dataset.swipeBound="1";
