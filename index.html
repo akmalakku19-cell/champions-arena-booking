@@ -1050,6 +1050,7 @@ function syncNow(silent){
     if(Array.isArray(j.staffMeta)&&j.staffMeta.length){staffMeta=cleanStaffMeta(j.staffMeta);saveStaffMeta();}
     mergeAttendance(j.attendance||[],j.rejectedAttendance||[]);
     render();renderAttendance();
+    if($("attWrap").classList.contains("on")&&!(j.rejectedAttendance||[]).length)attMsg("Synced ✓ "+((j.attendance||[]).filter(function(r){return r&&r.value>0;}).length)+" attendance marks from ledger/staff.");
     if(Array.isArray(j.rejectedAttendance)&&j.rejectedAttendance.length){
       var ra=j.rejectedAttendance.filter(function(x){return x&&String(x.staffName||"").toLowerCase()===String(currentUser).toLowerCase();})[0];
       if(ra){attMsg(ra.message||"Attendance not accepted — already 2 staff present that day.");toast("⚠️ "+(ra.message||"Attendance not accepted"));}
