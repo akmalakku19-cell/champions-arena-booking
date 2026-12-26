@@ -321,16 +321,16 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .tt-chip.booked{border-color:rgba(248,113,113,.34);background:linear-gradient(160deg,rgba(248,113,113,.20),rgba(69,10,10,.66))}
 .tt-chip .dot{box-shadow:none!important}
 .tt-chip .h{text-shadow:none}
-/* Approved pill slot design: 3-column dot + time only */
+/* Side Bar slot design: 3-column, radius10, left bar, dot + time */
 .tt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
-.tt-chip{height:58px;min-height:58px;border-radius:99px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:750;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tt-chip{height:52px;min-height:52px;border-radius:10px;padding:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:750;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tt-chip:before{display:none}
 .tt-chip .h{display:inline;font-size:15px;font-weight:750;color:inherit;text-shadow:none;white-space:nowrap}
 .tt-chip .dot{display:block;width:8px;height:8px;flex:none;border-radius:50%;margin:0;box-shadow:none!important}
 .tt-chip .dot:before,.tt-chip .dot:after{display:none}
-.tt-chip.free{background:#121a16;border:1px solid #24342b;color:#fff}
+.tt-chip.free{background:#111;border:1px solid #26332c;border-left:4px solid #22c55e;color:#fff}
 .tt-chip.free .dot{background:#4ade80}
-.tt-chip.booked{background:#211314;border:1px solid #4b252a;color:#fecaca}
+.tt-chip.booked{background:#1a1011;border:1px solid #3d2225;border-left:4px solid #ef4444;color:#fecaca}
 .tt-chip.booked .dot{background:#f87171}
 @media(max-width:380px){.tt-grid{gap:8px;padding:10px}.tt-chip .h{font-size:14px}}
 .row .top{gap:7px}
@@ -374,6 +374,11 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .att-hours{display:flex;gap:8px;align-items:center;margin-top:12px}
 .att-hours .inp{flex:1}
 .att-msg{margin-top:10px;font-size:12px;line-height:1.45;color:#fde68a;min-height:17px}
+/* Attendance old cell shape restored: rounded 11px like ledger, full colour/name/split kept */
+.att-cal{gap:6px}
+.att-day{border-radius:11px;min-height:64px}
+.att-names{border-radius:10px;overflow:hidden}
+@media(max-width:380px){.att-day{min-height:58px;border-radius:10px}}
 </style>
 </head>
 <body>
