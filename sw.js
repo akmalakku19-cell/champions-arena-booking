@@ -1,7 +1,8 @@
-/* Champions Arena staff bookings — minimal service worker.
-   Network-first so staff always get the latest app; cache is only an
-   offline fallback. Sync/API calls (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v16";
+/* Champions Arena staff bookings — cache-first app shell.
+   Opens instantly from cache (no logo-splash wait on slow network);
+   fresh copy fetched in background for next open. Sync/API calls
+   (POST, cross-origin) are never touched. */
+var CACHE = "ca-staff-v17";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",
@@ -29,18 +30,19 @@ self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; /* Apps Script sync etc. */
+  if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      }
-      return res;
-    }).catch(function () {
-      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
-        return hit || caches.match("./index.html");
-      });
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
+      var network = fetch(req).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () { return hit || caches.match("./index.html"); });
+      /* Cache hit: show instantly, update in background.
+         No cache: wait for network (first install only). */
+      return hit || network;
     })
   );
 });

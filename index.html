@@ -1090,6 +1090,10 @@ function closeAttendance(){$("attWrap").classList.remove("on");}
    automatic retry (server BUSY / network / timeout); sync is
    idempotent, so retrying can never duplicate a booking. */
 var syncBusy=false,syncTimer=null,syncPending=false,syncPendingFull=false;
+var syncFailCount=0;
+function markUnsynced(){try{localStorage.setItem("caStaffUnsynced","1");}catch(e){}}
+function clearUnsynced(){syncFailCount=0;try{localStorage.removeItem("caStaffUnsynced");}catch(e){}}
+function hasUnsynced(){try{return localStorage.getItem("caStaffUnsynced")==="1";}catch(e){return false;}}
 var syncSnapshot=null,syncKnownHash="",syncKnownUser="",syncLastFullAt=0,syncRetryTimer=null;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
@@ -1108,7 +1112,7 @@ function deltaOf(list,snap,keyFn){
 }
 function syncFetch(url,payload,attempt){
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
-  var killer=ctrl?setTimeout(function(){ctrl.abort();},25000):null;
+  var killer=ctrl?setTimeout(function(){ctrl.abort();},12000):null;
   var opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)};
   if(ctrl)opts.signal=ctrl.signal;
   return fetch(url,opts).then(function(r){return r.json();}).then(function(j){
@@ -1149,7 +1153,7 @@ function syncNow(silent,forceFull){
     notes:full?bkNotes:deltaOf(bkNotes,syncSnapshot&&syncSnapshot.n,ntKey),
     attendance:full?ownAttendance:deltaOf(ownAttendance,syncSnapshot&&syncSnapshot.a,atKeyFn)};
   if(syncKnownHash)payload.knownHash=syncKnownHash;
-  syncBusy=true;syncStatus("Syncing…");
+  syncBusy=true;markUnsynced();syncStatus("Syncing…");
   return syncFetch(url,payload,0)
   .then(function(j){
     syncBusy=false;
@@ -1164,7 +1168,7 @@ function syncNow(silent,forceFull){
       /* Nothing new on the server; still apply any rejections. */
       if((j.rejectedBookings||[]).length)merge([],j.rejectedBookings);
       if((j.rejectedAttendance||[]).length)mergeAttendance([],j.rejectedAttendance);
-      render();renderAttendance();
+      render();renderAttendance();clearUnsynced();
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
       if(syncPending){var pf=syncPendingFull;syncPending=false;syncPendingFull=false;syncNow(true,pf);}
       return true;
@@ -1186,6 +1190,7 @@ function syncNow(silent,forceFull){
       syncStatus("⚠️ Overlap rejected — "+(rj.customer||"booking")+" clashes with "+(rj.conflictCustomer||"another booking")+".");
       toast("⚠️ Overlap rejected: slot already booked");
     }else{
+      clearUnsynced();
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
       if(!silent)toast("Synced ✓");
     }
@@ -1193,10 +1198,12 @@ function syncNow(silent,forceFull){
     return true;
   }).catch(function(e){
     syncBusy=false;
-    syncStatus("Sync failed ("+e.message+") — booking safe on this phone, retrying automatically.");
-    if(!silent)toast("Sync failed — saved on phone, will retry");
+    markUnsynced();syncFailCount++;
+    syncStatus("Saved on this phone ✓ — will sync automatically when network is back.");
+    if(!silent)toast("Saved on phone ✓ will sync automatically");
     clearTimeout(syncRetryTimer);
-    syncRetryTimer=setTimeout(function(){syncNow(true);},15000);
+    var wait=Math.min(120000,10000*Math.pow(2,Math.min(syncFailCount-1,4)));
+    syncRetryTimer=setTimeout(function(){syncNow(true);},wait);
     if(syncPending){syncPending=false;syncPendingFull=false;}
     return false;
   });
@@ -1620,6 +1627,7 @@ $("attHoursClear").onclick=function(){
 document.addEventListener("visibilitychange",function(){
   if(!document.hidden)syncNow(true);
 });
+window.addEventListener("online",function(){syncFailCount=0;syncNow(true);});
 setInterval(function(){if(!document.hidden)syncNow(true);},30000);
 
 </script>
@@ -1665,7 +1673,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=4",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=5",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
