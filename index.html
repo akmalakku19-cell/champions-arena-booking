@@ -69,6 +69,11 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 .topbar{display:flex;align-items:center;gap:8px;margin-top:12px;position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:40;background:rgba(5,18,12,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
 #lockBtn{border-color:rgba(224,82,77,.55);color:#ffb4ae}
 .topbar .who{flex:1;font-weight:800}
+.bk-sync-pill{display:inline-block;margin:10px 0 4px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(52,211,153,.16);color:#34d399;border:1px solid rgba(52,211,153,.45)}
+.bk-notif{padding:11px 12px;border-radius:14px;margin-top:8px;background:rgba(127,127,127,.12);border-left:4px solid transparent;text-align:left}
+.bk-notif.unread{border-left-color:#e0524d;background:rgba(224,82,77,.12)}
+.bk-notif b{display:block;font-size:14px}.bk-notif span{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.bk-notif small{display:block;font-size:11px;opacity:.6;margin-top:3px}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#123524;color:#fff;border:1px solid rgba(52,211,153,.6);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:50}
 .toast.on{opacity:1;transform:translateX(-50%)}
 [hidden]{display:none!important}
@@ -447,6 +452,7 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
     <div class="topbar">
       <div class="who" id="whoLabel"></div>
       <button class="btn ghost" id="attBtn" type="button" aria-label="My attendance"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 16 2 2 4-4"/></svg><span>Attendance</span></button>
+      <button class="btn ghost" id="notifBtn" type="button" aria-label="Notifications" style="position:relative;padding:0 10px"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg><span class="nav-badge" id="notifBadge" hidden></span></button>
       <button class="btn ghost" id="syncBtn" type="button"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg><span>Sync</span></button>
       <button class="btn ghost" id="lockBtn" type="button" aria-label="Log out"><svg class="ic ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9"/></svg><span>Logout</span></button>
     </div>
@@ -532,6 +538,14 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
   </section>
 </div>
 
+<div class="att-wrap" id="notifWrap" role="dialog" aria-modal="true" aria-label="Notifications">
+  <div class="att-sheet">
+    <div class="att-head"><h2>🔔 Notifications</h2><button class="att-x" id="notifClose" type="button" aria-label="Close notifications">✕</button></div>
+    <span class="bk-sync-pill" id="notifSyncPill">Synced ✓</span>
+    <div id="notifList"></div>
+    <p class="hint">New booking / attendance update varumbol ivide kanikkum. App closed aanel push varilla — open cheyyumbol badge kanikkum.</p>
+  </div>
+</div>
 <div class="att-wrap" id="attWrap" role="dialog" aria-modal="true" aria-label="My attendance">
   <div class="att-sheet">
     <div class="att-head"><h2>✓ My Attendance</h2><button class="att-x" id="attClose" type="button" aria-label="Close attendance">✕</button></div>
@@ -744,7 +758,14 @@ function merge(remote,rejected){
     remoteIds[c.id]=1;
     var cur=map[c.id];
     /* Server rejected our newer overlapping edit: authoritative copy wins. */
-    if(rejectedIds[c.id]||bkWins(c,cur)){if(cur&&cur.createdAt&&(!c.createdAt||cur.createdAt<c.createdAt))c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
+    if(rejectedIds[c.id]||bkWins(c,cur)){
+      if(!rejectedIds[c.id]&&!c.deleted&&(!cur||cur.status!==c.status||cur.date!==c.date||cur.start!==c.start||cur.end!==c.end||cur.customer!==c.customer)){
+        notifEvents.push({kind:"bk",
+          title:!cur?(c.status==="cancelled"?"Booking cancelled":"New booking added"):(c.status==="cancelled"?"Booking cancelled":"Booking updated"),
+          body:fmtDate(c.date)+" • "+time12(c.start)+"–"+time12(c.end)+" • "+c.customer+(c.bookedBy?" • by "+c.bookedBy:""),
+          key:"bk|"+c.id+"|"+c.updatedAt+"|"+c.status});
+      }
+      if(cur&&cur.createdAt&&(!c.createdAt||cur.createdAt<c.createdAt))c.createdAt=cur.createdAt;map[c.id]=c;changed=true;}
   });
   Object.keys(rejectedIds).forEach(function(id){
     if(!remoteIds[id]&&map[id]){delete map[id];changed=true;} /* rejected new overlap/duplicate never accepted */
@@ -983,6 +1004,62 @@ function myAttendance(date){
   var map=attMap(),r=map[attKey(myAttName(),date)]||map[attKey(currentUser,date)];
   return r?r.value:0;
 }
+
+/* ---------- Notifications (attendance + bookings, in-app bell) ----------
+   Local only: generated when a sync merge brings a record this phone
+   did not have, or a changed one. Own marks/bookings echoed back by
+   the server match local copies, so they never notify. Closed-app
+   push is not possible for a web app — bell + badge on open/poll. */
+var NOTIF_KEY="championsArenaStaffNotifs.v1",notifEvents=[];
+function notifs(){try{var a=JSON.parse(localStorage.getItem(NOTIF_KEY));if(Array.isArray(a))return a;}catch(e){}return[];}
+function saveNotifs(a){try{localStorage.setItem(NOTIF_KEY,JSON.stringify(a.slice(0,50)));}catch(e){}}
+function notifUnread(){return notifs().filter(function(n){return !n.read;}).length;}
+function time12(hm){var p=String(hm||"").split(":");var h=+p[0]||0,m=p[1]||"00";var ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+m+" "+ap;}
+function pushNotif(title,body,key){
+  var list=notifs();
+  if(list.some(function(n){return n.key===key;}))return;
+  list.unshift({id:uid(),key:key,title:title,body:body,at:Date.now(),read:false});
+  saveNotifs(list);
+}
+function flushNotifs(){
+  var ev=notifEvents;notifEvents=[];
+  if(!ev.length){renderNotifBadge();return;}
+  var att=ev.filter(function(e){return e.kind==="att";}),bk=ev.filter(function(e){return e.kind==="bk";});
+  var byStaff={};att.forEach(function(e){(byStaff[e.name]=byStaff[e.name]||[]).push(e);});
+  Object.keys(byStaff).forEach(function(name){
+    var list=byStaff[name];
+    if(list.length>3){
+      var days=list.filter(function(e){return e.value>0;}).length;
+      pushNotif("Attendance updated",name+" • "+list.length+" days updated"+(days?" • "+days+" present":""),
+        "attgroup|"+name+"|"+list.map(function(e){return e.date+":"+e.value+":"+e.updatedAt;}).join(","));
+    }else list.forEach(function(e){
+      pushNotif(e.value>0?"Attendance updated":"Attendance removed",
+        name+" • "+fmtDate(e.date)+" • "+(e.value>=2?"★ double day":e.value===1?"Present":e.value>0?e.value+" hrs":"Removed"),
+        "att|"+name.toLowerCase()+"|"+e.date+"|"+e.value+"|"+e.updatedAt);
+    });
+  });
+  bk.slice(0,5).forEach(function(e){
+    pushNotif(e.title,e.body,e.key);
+  });
+  if(bk.length>5)pushNotif("New bookings",bk.length+" booking updates — open Bookings to see","bkgroup|"+bk.map(function(e){return e.key;}).join(","));
+  renderNotifBadge();
+  var first=notifs()[0];
+  if(first&&!first.read)toast("🔔 "+first.title+" — "+first.body);
+}
+function renderNotifs(){
+  var el=$("notifList");if(!el)return;
+  var list=notifs();
+  el.innerHTML=list.length?list.map(function(n){
+    return '<div class="bk-notif'+(n.read?"":" unread")+'"><b>'+esc(n.title)+'</b><span>'+esc(n.body)+'</span><small>'+new Date(n.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})+'</small></div>';
+  }).join(""):'<div class="staff-empty">No notifications yet.<br>Attendance updates and new bookings will show here.</div>';
+}
+function openNotifs(){
+  renderNotifs();
+  $("notifWrap").classList.add("on");
+  var list=notifs();list.forEach(function(n){n.read=true;});saveNotifs(list);renderNotifBadge();
+}
+function closeNotifs(){$("notifWrap").classList.remove("on");}
+
 function mergeAttendance(remote,rejected){
   var changed=false,map=attMap(),rejectedKeys={};
   (Array.isArray(rejected)?rejected:[]).forEach(function(rj){
@@ -995,7 +1072,11 @@ function mergeAttendance(remote,rejected){
     var c=cleanAttendance(raw);if(!c)return;
     var k=attKey(c.staffName,c.date);
     if(rejectedKeys[k]&&!rejectedKeys[k].serverRecord)return;
-    if(attWins(c,map[k])){map[k]=c;changed=true;}
+    if(attWins(c,map[k])){
+      var prevAtt=map[k];
+      if(!prevAtt||prevAtt.value!==c.value)
+        notifEvents.push({kind:"att",name:c.staffName,date:c.date,value:c.value,updatedAt:c.updatedAt});
+      map[k]=c;changed=true;}
   });
   if(changed){attendance=Object.keys(map).map(function(k){return map[k];});saveAttendance();}
   return changed;
@@ -1096,7 +1177,8 @@ function markUnsynced(){try{localStorage.setItem("caStaffUnsynced","1");}catch(e
 function clearUnsynced(){syncFailCount=0;try{localStorage.removeItem("caStaffUnsynced");}catch(e){}}
 function hasUnsynced(){try{return localStorage.getItem("caStaffUnsynced")==="1";}catch(e){return false;}}
 var syncSnapshot=null,syncKnownHash="",syncKnownUser="",syncLastFullAt=0,syncRetryTimer=null,syncPendingResp=false;
-function syncStatus(m){$("syncStatus").textContent=m;}
+function renderNotifBadge(){var b=$("notifBadge");if(!b)return;var p=0;try{p=notifUnread();}catch(e){}b.hidden=!p;b.textContent=p>99?"99+":String(p);}
+function syncStatus(m){$("syncStatus").textContent=m;var pill=$("notifSyncPill");if(pill){pill.textContent=/^Syncing/.test(m)?"Syncing…":/Synced ✓/.test(m)?"Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):/automatically/.test(m)?"Saved on phone — will sync":"Synced ✓";}}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
 function authSession(){var s=loadStoredSession();return s&&s.token?s:null;} /* sync errors never invalidate */
 function stableJson(v){
@@ -1158,7 +1240,7 @@ function syncNow(silent,forceFull,forceResp){
      had drifted or a mark lost to a newer owner record — marks showed
      here but never reached the ledger, with no rejection shown. */
   if(syncKnownHash&&!full&&!forceResp&&!(payload.attendance&&payload.attendance.length))payload.knownHash=syncKnownHash;
-  syncBusy=true;markUnsynced();syncStatus("Syncing…");
+  notifEvents=[];syncBusy=true;markUnsynced();syncStatus("Syncing…");
   return syncFetch(url,payload,0)
   .then(function(j){
     syncBusy=false;
@@ -1173,7 +1255,7 @@ function syncNow(silent,forceFull,forceResp){
       /* Nothing new on the server; still apply any rejections. */
       if((j.rejectedBookings||[]).length)merge([],j.rejectedBookings);
       if((j.rejectedAttendance||[]).length)mergeAttendance([],j.rejectedAttendance);
-      render();renderAttendance();clearUnsynced();
+      render();renderAttendance();clearUnsynced();flushNotifs();
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
       if(syncPending){var pf=syncPendingFull,pr=syncPendingResp;syncPending=false;syncPendingFull=false;syncPendingResp=false;syncNow(true,pf,pr);}
       return true;
@@ -1184,6 +1266,7 @@ function syncNow(silent,forceFull,forceResp){
     if(j.linkedStaffName)linkedStaffName=String(j.linkedStaffName);
     if(Array.isArray(j.staffMeta)&&j.staffMeta.length){var incomingMeta=cleanStaffMeta(j.staffMeta);incomingMeta.forEach(function(m){var ix=-1;staffMeta.forEach(function(x,i){if(attSameName(x.name,m.name))ix=i;});if(ix>=0)staffMeta[ix]=m;else staffMeta.push(m);});saveStaffMeta();}
     mergeAttendance(j.attendance||[],j.rejectedAttendance||[]);
+    flushNotifs();
     render();renderAttendance();
     if($("attWrap").classList.contains("on")&&!(j.rejectedAttendance||[]).length)attMsg("Synced ✓ "+((j.attendance||[]).filter(function(r){return r&&r.value>0;}).length)+" attendance marks from ledger/staff.");
     if(Array.isArray(j.rejectedAttendance)&&j.rejectedAttendance.length){
@@ -1614,6 +1697,10 @@ $("saveBtn").onclick=function(){
   }
 };
 $("syncBtn").onclick=function(){syncNow(false,true);};
+$("notifBtn").onclick=function(){openNotifs();syncNow(true);};
+$("notifClose").onclick=closeNotifs;
+$("notifWrap").addEventListener("click",function(e){if(e.target===this)closeNotifs();});
+renderNotifBadge();
 $("attBtn").onclick=openAttendance;
 $("attClose").onclick=closeAttendance;
 $("attWrap").addEventListener("click",function(e){if(e.target===$("attWrap"))closeAttendance();});
@@ -1678,7 +1765,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=5",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=20",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
