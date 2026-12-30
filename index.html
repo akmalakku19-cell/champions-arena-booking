@@ -1765,7 +1765,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=20",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=21",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
