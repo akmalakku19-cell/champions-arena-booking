@@ -978,8 +978,9 @@ function presentOn(date){
     if(!staffMeta.length&&ka!=null&&kb!=null)return ka-kb;
     return ia-ib||a.staffName.localeCompare(b.staffName);});
 }
+function myAttName(){return linkedStaffName||currentUser;}
 function myAttendance(date){
-  var r=attMap()[attKey(currentUser,date)];
+  var map=attMap(),r=map[attKey(myAttName(),date)]||map[attKey(currentUser,date)];
   return r?r.value:0;
 }
 function mergeAttendance(remote,rejected){
@@ -1009,16 +1010,16 @@ function setMyAttendance(date,value){
   if(date>todayStr()){attMsg("Future date attendance cannot be marked.");return false;}
   var cur=myAttendance(date);
   if(value>0&&cur===0){
-    var others=presentOn(date).filter(function(r){return r.staffName.toLowerCase()!==currentUser.toLowerCase();});
+    var others=presentOn(date).filter(function(r){return !attSameName(r.staffName,myAttName());});
     if(others.length>=2){
       attMsg("Already 2 staff present on "+fmtDate(date)+" ("+others.map(function(r){return r.staffName;}).join(", ")+"). Maximum 2 staff per day.");
       toast("⚠️ Already 2 staff present that day");
       return false;
     }
   }
-  var map=attMap(),k=attKey(currentUser,date),old=map[k];
-  map[k]={staffName:currentUser,date:date,value:value,salaryType:mySalaryType(),
-    updatedAt:Math.max(Date.now(),(old?Number(old.updatedAt)||0:0)+1),updatedBy:currentUser};
+  var map=attMap(),k=attKey(myAttName(),date),old=map[k]||map[attKey(currentUser,date)];
+  map[k]={staffName:myAttName(),date:date,value:value,salaryType:mySalaryType(),
+    updatedAt:Math.max(Date.now(),(old?Number(old.updatedAt)||0:0)+1),updatedBy:myAttName()};
   attendance=Object.keys(map).map(function(x){return map[x];});
   saveAttendance();renderAttendance();syncNow(true);
   return true;
@@ -1043,7 +1044,7 @@ function renderAttendance(){
   for(var i=0;i<first.getDay();i++)html+='<div class="att-day blank"></div>';
   for(var d=1;d<=dim;d++){
     var ds=prefix+String(d).padStart(2,"0"),here=presentOn(ds);
-    var mine=here.some(function(r){return r.staffName.toLowerCase()===String(currentUser).toLowerCase();});
+    var mine=here.some(function(r){return attSameName(r.staffName,myAttName());});
     var multi=here.length>1;
     var names=here.length?'<span class="att-names'+(multi?" multi":"")+'">'+here.map(function(r){var c=attColor(r.staffName);
       return'<span class="att-name" style="color:'+c.fg+'" title="'+esc(r.staffName)+'">'+esc(attLabel(r,multi))+'</span>';}).join("")+'</span>':"";
@@ -1076,7 +1077,7 @@ function renderAttendance(){
 function openAttendance(){
   if(!currentUser){toast("Login first");return;}
   var p=todayStr().split("-");attCursor={y:+p[0],m:+p[1]};attMsg("");
-  $("attWrap").classList.add("on");renderAttendance();syncNow(true);
+  $("attWrap").classList.add("on");renderAttendance();syncNow(true,false,true); /* full reply heals drift */
 }
 function closeAttendance(){$("attWrap").classList.remove("on");}
 
@@ -1094,7 +1095,7 @@ var syncFailCount=0;
 function markUnsynced(){try{localStorage.setItem("caStaffUnsynced","1");}catch(e){}}
 function clearUnsynced(){syncFailCount=0;try{localStorage.removeItem("caStaffUnsynced");}catch(e){}}
 function hasUnsynced(){try{return localStorage.getItem("caStaffUnsynced")==="1";}catch(e){return false;}}
-var syncSnapshot=null,syncKnownHash="",syncKnownUser="",syncLastFullAt=0,syncRetryTimer=null;
+var syncSnapshot=null,syncKnownHash="",syncKnownUser="",syncLastFullAt=0,syncRetryTimer=null,syncPendingResp=false;
 function syncStatus(m){$("syncStatus").textContent=m;}
 function effectiveSyncUrl(){return ((settings.syncUrl||"").trim())||DEFAULT_SYNC_URL;}
 function authSession(){var s=loadStoredSession();return s&&s.token?s:null;} /* sync errors never invalidate */
@@ -1112,7 +1113,7 @@ function deltaOf(list,snap,keyFn){
 }
 function syncFetch(url,payload,attempt){
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
-  var killer=ctrl?setTimeout(function(){ctrl.abort();},12000):null;
+  var killer=ctrl?setTimeout(function(){ctrl.abort();},25000):null;
   var opts={method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)};
   if(ctrl)opts.signal=ctrl.signal;
   return fetch(url,opts).then(function(r){return r.json();}).then(function(j){
@@ -1133,11 +1134,11 @@ function syncFetch(url,payload,attempt){
     throw new Error(e&&e.name==="AbortError"?"timed out":((e&&e.message)||"network error"));
   });
 }
-function syncNow(silent,forceFull){
+function syncNow(silent,forceFull,forceResp){
   var url=effectiveSyncUrl(),sess=authSession();
   if(!sess){syncStatus("Login required — bookings sync only for approved staff.");return Promise.resolve(false);}
   if(!url){syncStatus("Sync unavailable — bookings stay on this phone. Tell Abdul.");if(!silent)toast("Sync unavailable — tell Abdul");return Promise.resolve(false);}
-  if(syncBusy){syncPending=true;if(forceFull)syncPendingFull=true;return Promise.resolve(false);}
+  if(syncBusy){syncPending=true;if(forceFull)syncPendingFull=true;if(forceResp)syncPendingResp=true;return Promise.resolve(false);}
   if(syncKnownUser!==sess.username){syncKnownUser=sess.username;syncKnownHash="";syncSnapshot=null;}
   var full=!!forceFull||!syncSnapshot||(Date.now()-syncLastFullAt>10*60*1000);
   var bkKey=function(b){return String(b.id);};
@@ -1146,13 +1147,17 @@ function syncNow(silent,forceFull){
   /* Staff send only their OWN attendance: sending everyone's made the
      server reject the rest on every sync. */
   var ownAttendance=attendance.filter(function(r){
-    return r&&String(r.staffName||"").toLowerCase()===String(currentUser||"").toLowerCase();});
+    return r&&attSameName(r.staffName,myAttName());});
   var sentSnapshot={b:snapshotOf(bookings,bkKey),n:snapshotOf(bkNotes,ntKey),a:snapshotOf(ownAttendance,atKeyFn)};
   var payload={action:"sync",role:"staff",token:sess.token,authToken:sess.token,sessionToken:sess.token,username:sess.username,
     bookings:full?bookings:deltaOf(bookings,syncSnapshot&&syncSnapshot.b,bkKey),
     notes:full?bkNotes:deltaOf(bkNotes,syncSnapshot&&syncSnapshot.n,ntKey),
     attendance:full?ownAttendance:deltaOf(ownAttendance,syncSnapshot&&syncSnapshot.a,atKeyFn)};
-  if(syncKnownHash)payload.knownHash=syncKnownHash;
+  /* Omit knownHash on full send / attendance send / forced full reply:
+     the slim "unchanged" reply hid server attendance when this phone
+     had drifted or a mark lost to a newer owner record — marks showed
+     here but never reached the ledger, with no rejection shown. */
+  if(syncKnownHash&&!full&&!forceResp&&!(payload.attendance&&payload.attendance.length))payload.knownHash=syncKnownHash;
   syncBusy=true;markUnsynced();syncStatus("Syncing…");
   return syncFetch(url,payload,0)
   .then(function(j){
@@ -1170,7 +1175,7 @@ function syncNow(silent,forceFull){
       if((j.rejectedAttendance||[]).length)mergeAttendance([],j.rejectedAttendance);
       render();renderAttendance();clearUnsynced();
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
-      if(syncPending){var pf=syncPendingFull;syncPending=false;syncPendingFull=false;syncNow(true,pf);}
+      if(syncPending){var pf=syncPendingFull,pr=syncPendingResp;syncPending=false;syncPendingFull=false;syncPendingResp=false;syncNow(true,pf,pr);}
       return true;
     }
     merge(j.bookings||[],j.rejectedBookings||[]);
@@ -1194,7 +1199,7 @@ function syncNow(silent,forceFull){
       syncStatus("Synced ✓ "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}));
       if(!silent)toast("Synced ✓");
     }
-    if(syncPending){var pf2=syncPendingFull;syncPending=false;syncPendingFull=false;syncNow(true,pf2);}
+    if(syncPending){var pf2=syncPendingFull,pr2=syncPendingResp;syncPending=false;syncPendingFull=false;syncPendingResp=false;syncNow(true,pf2,pr2);}
     return true;
   }).catch(function(e){
     syncBusy=false;
@@ -1204,7 +1209,7 @@ function syncNow(silent,forceFull){
     clearTimeout(syncRetryTimer);
     var wait=Math.min(120000,10000*Math.pow(2,Math.min(syncFailCount-1,4)));
     syncRetryTimer=setTimeout(function(){syncNow(true);},wait);
-    if(syncPending){syncPending=false;syncPendingFull=false;}
+    if(syncPending){syncPending=false;syncPendingFull=false;syncPendingResp=false;}
     return false;
   });
 }

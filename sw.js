@@ -2,7 +2,7 @@
    Opens instantly from cache (no logo-splash wait on slow network);
    fresh copy fetched in background for next open. Sync/API calls
    (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v18";
+var CACHE = "ca-staff-v19";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",
