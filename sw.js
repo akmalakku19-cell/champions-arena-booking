@@ -1,8 +1,8 @@
-/* Champions Arena staff bookings — cache-first app shell.
+/* Champions Arena staff bookings — v22 Gold Halo Plus, cache-first app shell.
    Opens instantly from cache (no logo-splash wait on slow network);
    fresh copy fetched in background for next open. Sync/API calls
    (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v21";
+var CACHE = "ca-staff-v22";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",
