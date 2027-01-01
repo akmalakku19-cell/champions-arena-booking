@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:23 -->
+<!-- APP_VERSION:24 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -101,7 +101,7 @@ html[data-mode="light"] .sw-box{background:#f2f8f1}
 .sw-col{height:190px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sw-col::-webkit-scrollbar{display:none}
 .sw-items{padding:76px 0}
-.sw-item{display:block;width:100%;height:38px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:19px;font-weight:700;text-align:center;scroll-snap-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.55}
+.sw-item{display:block;width:100%;height:38px;min-height:38px;max-height:38px;padding:0;line-height:38px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:19px;font-weight:700;text-align:center;scroll-snap-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.55}
 .sw-item.on{color:var(--ink);font-size:23px;font-weight:900;opacity:1}
 .sw-colon{text-align:center;font-size:22px;font-weight:900;color:var(--muted)}
 .sw-ampm{text-align:center;padding-right:8px}
@@ -760,20 +760,37 @@ function bkWheelRefresh(forceScroll){
   bkWheel.hours=hours;bkWheel.mins=mins;
   var hourCol=bkWheel.root.querySelector('[data-sw-col="hour"]');
   var minCol=bkWheel.root.querySelector('[data-sw-col="minute"]');
-  bkWheel.programmaticUntil=Date.now()+250;
+  bkWheel.programmaticUntil=Date.now()+400;
+  function itemH(col){var it=col?col.querySelector(".sw-item"):null;return (it&&it.offsetHeight)||38;}
   function place(){
-    if(hourCol)hourCol.scrollTop=hourIdx*38;
-    if(minCol)minCol.scrollTop=minIdx*38;
+    if(hourCol)hourCol.scrollTop=hourIdx*itemH(hourCol);
+    if(minCol)minCol.scrollTop=minIdx*itemH(minCol);
   }
   place();
   if(forceScroll&&window.requestAnimationFrame)requestAnimationFrame(place);
+  if(forceScroll)setTimeout(place,120);
   [["hour",hourCol,hours],["minute",minCol,mins]].forEach(function(spec){
     var col=spec[1];if(!col)return;
     col.onscroll=function(){
       if(Date.now()<bkWheel.programmaticUntil)return;
+      var ih=itemH(col);
+      var liveIdx=Math.max(0,Math.min(spec[2].length-1,Math.round(col.scrollTop/ih)));
+      var cur=bkWheelAbs(bkWheel.active);
+      var live=spec[0]==="hour"?spec[2][liveIdx]*60+(cur%60):Math.floor(cur/60)*60+spec[2][liveIdx];
+      /* Live centre preview: the highlighted number is the one in the
+         centre band, and AM/PM flips the moment 12 crosses the centre
+         (evening END scroll 11 PM -> 12 AM), before the scroll settles. */
+      Array.prototype.forEach.call(col.querySelectorAll(".sw-item"),function(it,i){
+        if(i===liveIdx)it.classList.add("on");else it.classList.remove("on");
+        it.setAttribute("aria-selected",i===liveIdx);
+      });
+      var ap=bkWheel.root.querySelector(".sw-ampm span");
+      var apSmall=bkWheel.root.querySelector(".sw-ampm small");
+      if(ap)ap.textContent=(Math.floor(live/60)%24)>=12?"PM":"AM";
+      if(apSmall)apSmall.textContent=(bkWheel.active==="end"&&live>=1440)?"next morning":"auto";
       clearTimeout(col._swT);
       col._swT=setTimeout(function(){
-        var idx=Math.max(0,Math.min(spec[2].length-1,Math.round(col.scrollTop/38)));
+        var idx=Math.max(0,Math.min(spec[2].length-1,Math.round(col.scrollTop/itemH(col))));
         var a=bkWheelAbs(bkWheel.active);
         var cand=spec[0]==="hour"?spec[2][idx]*60+(a%60):Math.floor(a/60)*60+spec[2][idx];
         if(cand!==a)bkWheelSelect(bkWheel.active,cand);
@@ -1808,7 +1825,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v23",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v24",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -1910,7 +1927,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=23",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=24",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
