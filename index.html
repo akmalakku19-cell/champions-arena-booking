@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:22 -->
+<!-- APP_VERSION:23 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -86,7 +86,29 @@ label.fl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:
 .grid2>div{min-width:0}
 .inp{max-width:100%;box-sizing:border-box}
 input[type="time"].inp,input[type="date"].inp{-webkit-appearance:none;appearance:none;min-width:0;padding-left:8px;padding-right:8px;text-align:center}
-.time12{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:4px}.time12 select.inp{min-width:0;width:100%;padding-left:4px;padding-right:2px;text-align:center;text-align-last:center;font-weight:700}
+/* Smart Wheel time picker (approved demo): chronological hour scroll,
+   minutes 00 / 30 only, AM/PM auto — end 12 / 1 / 2 = next morning. */
+.smart-wheel{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:10px;background:linear-gradient(160deg,var(--panel2),var(--panel))}
+.sw-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw-pill{min-height:38px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:800;letter-spacing:.04em;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sw-pill b{color:var(--ink);font-size:13.5px;margin-left:4px;letter-spacing:0}
+.sw-pill.on{background:linear-gradient(135deg,#0a7a55,#10b981);border-color:transparent;color:#d9f5e6;box-shadow:0 6px 16px rgba(16,185,129,.28)}
+.sw-pill.on b{color:#fff}
+.sw-box{position:relative;margin-top:9px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.22);overflow:hidden}
+html[data-mode="light"] .sw-box{background:#f2f8f1}
+.sw-band{position:absolute;left:8px;right:8px;top:76px;height:38px;border-radius:11px;background:rgba(16,185,129,.20);border:1px solid rgba(52,211,153,.55);pointer-events:none}
+.sw-cols{position:relative;display:grid;grid-template-columns:1fr 14px 1fr 74px;align-items:center}
+.sw-col{height:190px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sw-col::-webkit-scrollbar{display:none}
+.sw-items{padding:76px 0}
+.sw-item{display:block;width:100%;height:38px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:19px;font-weight:700;text-align:center;scroll-snap-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.55}
+.sw-item.on{color:var(--ink);font-size:23px;font-weight:900;opacity:1}
+.sw-colon{text-align:center;font-size:22px;font-weight:900;color:var(--muted)}
+.sw-ampm{text-align:center;padding-right:8px}
+.sw-ampm span{display:inline-block;min-width:52px;padding:7px 0;border-radius:999px;border:1px solid rgba(217,169,74,.75);background:rgba(217,169,74,.16);color:var(--gold);font-size:15px;font-weight:900}
+.sw-ampm small{display:block;margin-top:5px;color:var(--gold);font-size:10.5px;font-weight:800}
+.sw-summary{margin-top:9px;min-height:38px;border-radius:999px;background:linear-gradient(135deg,#0a7a55,#10b981);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:7px 12px;font-size:13px;font-weight:800;text-align:center}
+.sw-summary small{opacity:.72;font-size:10.5px;font-weight:700}
 .tt{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(160deg,var(--panel2),var(--panel))}
 .tt-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:800;font-size:13px}
 .tt-legend{margin-left:auto;display:flex;gap:10px;font-size:11px;color:var(--muted);font-weight:700}
@@ -478,10 +500,8 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
       <input class="inp" id="fPhone" type="tel" placeholder="10-digit phone number" autocomplete="tel" inputmode="numeric" required aria-required="true">
       <label class="fl" for="fSport">Sport</label>
       <select class="inp" id="fSport"><option value="Football">⚽ Football</option><option value="Cricket">🏏 Cricket</option></select>
-      <div class="grid2">
-        <div><span class="fl" id="fStartLabel">Start time</span><input id="fStart" type="hidden" value="19:00"><div class="time12" role="group" aria-labelledby="fStartLabel"><select class="inp" id="fStartHour" aria-label="Start time hour"></select><select class="inp" id="fStartMinute" aria-label="Start time minute"></select><select class="inp" id="fStartAmpm" aria-label="Start time AM or PM"><option value="AM">AM</option><option value="PM">PM</option></select></div></div>
-        <div><span class="fl" id="fEndLabel">End time</span><input id="fEnd" type="hidden" value="20:00"><div class="time12" role="group" aria-labelledby="fEndLabel"><select class="inp" id="fEndHour" aria-label="End time hour"></select><select class="inp" id="fEndMinute" aria-label="End time minute"></select><select class="inp" id="fEndAmpm" aria-label="End time AM or PM"><option value="AM">AM</option><option value="PM">PM</option></select></div></div>
-      </div>
+      <input id="fStart" type="hidden" value="19:00"><input id="fEnd" type="hidden" value="20:00">
+      <div class="smart-wheel" id="fStartSmartWheel" aria-label="Booking start and end time"></div>
       <div class="warn" id="warn"></div>
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="btn ghost" id="formCancel" style="flex:1">Cancel</button>
@@ -651,9 +671,132 @@ function bkPhone10(v){var d=String(v||"").replace(/\D/g,"");if(d.length===12&&d.
 function bkEndPlusHour(start){var m=(bkMins(start)+60)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
 function bkPad2(n){return String(n).padStart(2,"0");}
 function bk12To24(hour,minute,ampm){var h=(+hour)%12;if(ampm==="PM")h+=12;return bkPad2(h)+":"+bkPad2(+minute||0);}
-function bkSetTimeValue(id,value){var m=/^(\d{1,2}):(\d{2})$/.exec(String(value||""));if(!m)value="19:00",m=/^(\d{1,2}):(\d{2})$/.exec(value);var h=+m[1]%24,min=+m[2]%60;value=bkPad2(h)+":"+bkPad2(min);var hidden=$(id);if(hidden)hidden.value=value;var hs=$(id+"Hour"),ms=$(id+"Minute"),as=$(id+"Ampm");if(hs)hs.value=String(h%12||12);if(ms){if(!Array.prototype.some.call(ms.options,function(o){return +o.value===min;})){var o=document.createElement("option");o.value=String(min);o.textContent=bkPad2(min);ms.appendChild(o);}ms.value=String(min);}if(as)as.value=h>=12?"PM":"AM";return value;}
-function bkReadTimeSelects(id){return bkSetTimeValue(id,bk12To24($(id+"Hour").value,$(id+"Minute").value,$(id+"Ampm").value));}
-function bkInitTimeSelects(startId,endId,onChange){[startId,endId].forEach(function(id){var hs=$(id+"Hour"),ms=$(id+"Minute");if(!hs||!ms)return;hs.innerHTML="";for(var h=1;h<=12;h++){var o=document.createElement("option");o.value=String(h);o.textContent=String(h);hs.appendChild(o);}ms.innerHTML="";for(var min=0;min<60;min+=5){var mo=document.createElement("option");mo.value=String(min);mo.textContent=bkPad2(min);ms.appendChild(mo);}bkSetTimeValue(id,$(id).value);["Hour","Minute","Ampm"].forEach(function(part){$(id+part).onchange=function(){var v=bkReadTimeSelects(id);if(id===startId)bkSetTimeValue(endId,bkEndPlusHour(v));if(onChange)onChange();};});});}
+/* Smart Wheel: chronological times so AM/PM is never chosen by hand.
+   Start scrolls 12 AM -> 11 PM. End scrolls from just after start through
+   11 PM -> 12 AM -> 1 AM ... -> 6 AM next morning, so picking end 12 / 1 / 2
+   after an evening start is automatically AM (no 20 hr mistake).
+   Minutes are 00 / 30 only; an old booking with another minute keeps that
+   minute visible until the user picks 00 or 30, so edits never silently
+   change a saved time. */
+var bkWheel=null;
+function bkWheelAbs(field){
+  var start=bkMins($(bkWheel.startId).value||"19:00");
+  if(field==="start")return start;
+  return bkEndAbsMins({start:$(bkWheel.startId).value||"19:00",end:$(bkWheel.endId).value||"20:00"});
+}
+function bkWheelHourEntries(field){
+  var out=[],h;
+  if(field==="start"){for(h=0;h<24;h++)out.push(h);return out;}
+  var start=bkMins($(bkWheel.startId).value||"19:00");
+  var first=Math.floor((start+30)/60);
+  var last=Math.max(30,Math.ceil(bkWheelAbs("end")/60));
+  for(h=first;h<=last;h++)out.push(h);
+  return out;
+}
+function bkWheelMinuteEntries(field){
+  var out=[0,30],cur=bkWheelAbs(field)%60;
+  if(out.indexOf(cur)<0){out.push(cur);out.sort(function(a,b){return a-b;});}
+  return out;
+}
+function bkWheelNormalize(field,abs){
+  if(field==="start")return Math.max(0,Math.min(1439,abs));
+  var start=bkMins($(bkWheel.startId).value||"19:00");
+  var minEnd=Math.ceil((start+1)/30)*30;
+  var maxEnd=Math.max(1800,bkWheelAbs("end"));
+  return Math.max(minEnd,Math.min(maxEnd,abs));
+}
+function bkWheelWrite(field,abs){
+  var id=field==="start"?bkWheel.startId:bkWheel.endId;
+  var v=bkPad2(Math.floor(abs/60)%24)+":"+bkPad2(abs%60);
+  $(id).value=v;
+  if(field==="start"){
+    var endAbs=abs+60;
+    $(bkWheel.endId).value=bkPad2(Math.floor(endAbs/60)%24)+":"+bkPad2(endAbs%60);
+  }
+  return v;
+}
+function bkWheelSelect(field,abs){
+  abs=bkWheelNormalize(field,abs);
+  bkWheelWrite(field,abs);
+  bkWheelRefresh(true);
+  if(bkWheel.onChange)bkWheel.onChange();
+}
+function bkWheelRefresh(forceScroll){
+  if(!bkWheel||!bkWheel.root)return;
+  var field=bkWheel.active;
+  var startAbs=bkWheelAbs("start"),endAbs=bkWheelAbs("end"),abs=bkWheelAbs(field);
+  var hours=bkWheelHourEntries(field),mins=bkWheelMinuteEntries(field);
+  var hourIdx=hours.indexOf(Math.floor(abs/60));if(hourIdx<0)hourIdx=0;
+  var minIdx=mins.indexOf(abs%60);if(minIdx<0)minIdx=0;
+  var ampm=(Math.floor(abs/60)%24)>=12?"PM":"AM";
+  var nextMorning=field==="end"&&abs>=1440;
+  var summary=bkFmtTime($(bkWheel.startId).value)+" → "+bkFmtTime($(bkWheel.endId).value);
+  if(bkWheel.showDuration&&typeof bkFmtHours==="function")summary+=" • Duration "+bkFmtHours(bkHours({start:$(bkWheel.startId).value,end:$(bkWheel.endId).value}));
+  if(endAbs>=1440)summary+=" • next morning";
+  bkWheel.root.innerHTML=
+    '<div class="sw-pills" role="group" aria-label="Choose start or end time">'+
+      '<button type="button" class="sw-pill'+(field==="start"?" on":"")+'" data-sw-field="start" aria-pressed="'+(field==="start")+'">START<b>'+bkFmtTime($(bkWheel.startId).value)+'</b></button>'+
+      '<button type="button" class="sw-pill'+(field==="end"?" on":"")+'" data-sw-field="end" aria-pressed="'+(field==="end")+'">END<b>'+bkFmtTime($(bkWheel.endId).value)+'</b></button>'+
+    '</div>'+
+    '<div class="sw-box"><div class="sw-band"></div><div class="sw-cols">'+
+      '<div class="sw-col" data-sw-col="hour" role="listbox" aria-label="'+(field==="start"?"Start":"End")+' hour"><div class="sw-items">'+
+        hours.map(function(h,i){return '<button type="button" class="sw-item'+(i===hourIdx?" on":"")+'" data-sw-hour="'+h+'" role="option" aria-selected="'+(i===hourIdx)+'">'+(h%12||12)+'</button>';}).join("")+
+      '</div></div><div class="sw-colon">:</div>'+
+      '<div class="sw-col" data-sw-col="minute" role="listbox" aria-label="'+(field==="start"?"Start":"End")+' minute"><div class="sw-items">'+
+        mins.map(function(m,i){return '<button type="button" class="sw-item'+(i===minIdx?" on":"")+'" data-sw-minute="'+m+'" role="option" aria-selected="'+(i===minIdx)+'">'+bkPad2(m)+'</button>';}).join("")+
+      '</div></div>'+
+      '<div class="sw-ampm"><span>'+ampm+'</span><small>'+(nextMorning?"next morning":"auto")+'</small></div>'+
+    '</div></div>'+
+    '<div class="sw-summary"><span>'+summary+'</span><small>'+bkWheel.versionLabel+'</small></div>';
+  Array.prototype.forEach.call(bkWheel.root.querySelectorAll("[data-sw-field]"),function(btn){
+    btn.onclick=function(){bkWheel.active=btn.dataset.swField;bkWheelRefresh(true);};
+  });
+  Array.prototype.forEach.call(bkWheel.root.querySelectorAll("[data-sw-hour]"),function(btn){
+    btn.onclick=function(){bkWheelSelect(bkWheel.active,(+btn.dataset.swHour)*60+(bkWheelAbs(bkWheel.active)%60));};
+  });
+  Array.prototype.forEach.call(bkWheel.root.querySelectorAll("[data-sw-minute]"),function(btn){
+    btn.onclick=function(){var a=bkWheelAbs(bkWheel.active);bkWheelSelect(bkWheel.active,Math.floor(a/60)*60+(+btn.dataset.swMinute));};
+  });
+  bkWheel.hours=hours;bkWheel.mins=mins;
+  var hourCol=bkWheel.root.querySelector('[data-sw-col="hour"]');
+  var minCol=bkWheel.root.querySelector('[data-sw-col="minute"]');
+  bkWheel.programmaticUntil=Date.now()+250;
+  function place(){
+    if(hourCol)hourCol.scrollTop=hourIdx*38;
+    if(minCol)minCol.scrollTop=minIdx*38;
+  }
+  place();
+  if(forceScroll&&window.requestAnimationFrame)requestAnimationFrame(place);
+  [["hour",hourCol,hours],["minute",minCol,mins]].forEach(function(spec){
+    var col=spec[1];if(!col)return;
+    col.onscroll=function(){
+      if(Date.now()<bkWheel.programmaticUntil)return;
+      clearTimeout(col._swT);
+      col._swT=setTimeout(function(){
+        var idx=Math.max(0,Math.min(spec[2].length-1,Math.round(col.scrollTop/38)));
+        var a=bkWheelAbs(bkWheel.active);
+        var cand=spec[0]==="hour"?spec[2][idx]*60+(a%60):Math.floor(a/60)*60+spec[2][idx];
+        if(cand!==a)bkWheelSelect(bkWheel.active,cand);
+        else bkWheelRefresh(true);
+      },90);
+    };
+  });
+}
+function bkSetTimeValue(id,value){
+  var m=/^(\d{1,2}):(\d{2})$/.exec(String(value||""));
+  if(!m)value="19:00",m=/^(\d{1,2}):(\d{2})$/.exec(value);
+  var h=+m[1]%24,min=+m[2]%60;
+  value=bkPad2(h)+":"+bkPad2(min);
+  var hidden=$(id);if(hidden)hidden.value=value;
+  if(bkWheel&&(id===bkWheel.startId||id===bkWheel.endId))bkWheelRefresh(true);
+  return value;
+}
+function bkInitTimeSelects(startId,endId,onChange,versionLabel,showDuration){
+  bkWheel={startId:startId,endId:endId,onChange:onChange,active:"start",
+    root:$(startId+"SmartWheel"),versionLabel:versionLabel||"",showDuration:!!showDuration,
+    hours:[],mins:[],programmaticUntil:0};
+  bkWheelRefresh(true);
+}
 
 function bkFmtTime(t){var m=bkMins(t),h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?"PM":"AM",h12=h%12||12;return h12+":"+String(mm).padStart(2,"0")+" "+ap;}
 function fmtCreatedAt(ts){var n=Number(ts)||0;if(!n)return "";var d=new Date(n);if(isNaN(d.getTime()))return "";return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"});}
@@ -1606,6 +1749,7 @@ function render(){
   });
 }
 function updateWarn(){
+  bkWheelRefresh(true);
   var cand={date:($("fDate")&&$("fDate").value)||selDate(),start:$("fStart").value||"19:00",end:$("fEnd").value||"20:00"};
   var w=$("warn"),verr=bkValidate(cand);
   if(verr){w.textContent="⚠️ "+verr;w.classList.add("on");return;}
@@ -1664,7 +1808,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v23",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -1766,7 +1910,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=22",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=23",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();

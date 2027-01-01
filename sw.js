@@ -1,8 +1,8 @@
-/* Champions Arena staff bookings — v22 Gold Halo Plus, cache-first app shell.
+/* Champions Arena staff bookings — v23 Smart Wheel time picker (Gold Halo Plus kept), cache-first app shell.
    Opens instantly from cache (no logo-splash wait on slow network);
    fresh copy fetched in background for next open. Sync/API calls
    (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v22";
+var CACHE = "ca-staff-v23";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",
@@ -20,7 +20,7 @@ self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (k) {
-        return k === CACHE ? null : caches.delete(k);
+        return (k.indexOf("ca-staff-") !== 0 || k === CACHE) ? null : caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
   );
