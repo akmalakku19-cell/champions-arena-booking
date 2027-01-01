@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:24 -->
+<!-- APP_VERSION:25 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -104,9 +104,11 @@ html[data-mode="light"] .sw-box{background:#f2f8f1}
 .sw-item{display:block;width:100%;height:38px;min-height:38px;max-height:38px;padding:0;line-height:38px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:19px;font-weight:700;text-align:center;scroll-snap-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.55}
 .sw-item.on{color:var(--ink);font-size:23px;font-weight:900;opacity:1}
 .sw-colon{text-align:center;font-size:22px;font-weight:900;color:var(--muted)}
-.sw-ampm{text-align:center;padding-right:8px}
-.sw-ampm span{display:inline-block;min-width:52px;padding:7px 0;border-radius:999px;border:1px solid rgba(217,169,74,.75);background:rgba(217,169,74,.16);color:var(--gold);font-size:15px;font-weight:900}
-.sw-ampm small{display:block;margin-top:5px;color:var(--gold);font-size:10.5px;font-weight:800}
+.sw-ampm{position:relative;height:190px;overflow:hidden}
+.sw-ampm-track{position:absolute;left:2px;right:8px;top:0;transition:transform .18s ease}
+.sw-ampm-row{height:38px;display:flex;align-items:center;justify-content:center}
+.sw-ampm-row span{display:inline-block;min-width:52px;padding:6px 0;border-radius:999px;border:1px solid transparent;color:var(--muted);font-size:15px;font-weight:900;text-align:center;opacity:.55}
+.sw-ampm-row.on span{border-color:rgba(217,169,74,.75);background:rgba(217,169,74,.16);color:var(--gold);opacity:1}
 .sw-summary{margin-top:9px;min-height:38px;border-radius:999px;background:linear-gradient(135deg,#0a7a55,#10b981);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:7px 12px;font-size:13px;font-weight:800;text-align:center}
 .sw-summary small{opacity:.72;font-size:10.5px;font-weight:700}
 .tt{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(160deg,var(--panel2),var(--panel))}
@@ -729,7 +731,6 @@ function bkWheelRefresh(forceScroll){
   var hourIdx=hours.indexOf(Math.floor(abs/60));if(hourIdx<0)hourIdx=0;
   var minIdx=mins.indexOf(abs%60);if(minIdx<0)minIdx=0;
   var ampm=(Math.floor(abs/60)%24)>=12?"PM":"AM";
-  var nextMorning=field==="end"&&abs>=1440;
   var summary=bkFmtTime($(bkWheel.startId).value)+" → "+bkFmtTime($(bkWheel.endId).value);
   if(bkWheel.showDuration&&typeof bkFmtHours==="function")summary+=" • Duration "+bkFmtHours(bkHours({start:$(bkWheel.startId).value,end:$(bkWheel.endId).value}));
   if(endAbs>=1440)summary+=" • next morning";
@@ -745,7 +746,7 @@ function bkWheelRefresh(forceScroll){
       '<div class="sw-col" data-sw-col="minute" role="listbox" aria-label="'+(field==="start"?"Start":"End")+' minute"><div class="sw-items">'+
         mins.map(function(m,i){return '<button type="button" class="sw-item'+(i===minIdx?" on":"")+'" data-sw-minute="'+m+'" role="option" aria-selected="'+(i===minIdx)+'">'+bkPad2(m)+'</button>';}).join("")+
       '</div></div>'+
-      '<div class="sw-ampm"><span>'+ampm+'</span><small>'+(nextMorning?"next morning":"auto")+'</small></div>'+
+      '<div class="sw-ampm" aria-label="'+ampm+'"><div class="sw-ampm-track" style="transform:translateY('+(ampm==="PM"?38:76)+'px)"><div class="sw-ampm-row'+(ampm==="AM"?" on":"")+'"><span>AM</span></div><div class="sw-ampm-row'+(ampm==="PM"?" on":"")+'"><span>PM</span></div></div></div>'+
     '</div></div>'+
     '<div class="sw-summary"><span>'+summary+'</span><small>'+bkWheel.versionLabel+'</small></div>';
   Array.prototype.forEach.call(bkWheel.root.querySelectorAll("[data-sw-field]"),function(btn){
@@ -784,10 +785,14 @@ function bkWheelRefresh(forceScroll){
         if(i===liveIdx)it.classList.add("on");else it.classList.remove("on");
         it.setAttribute("aria-selected",i===liveIdx);
       });
-      var ap=bkWheel.root.querySelector(".sw-ampm span");
-      var apSmall=bkWheel.root.querySelector(".sw-ampm small");
-      if(ap)ap.textContent=(Math.floor(live/60)%24)>=12?"PM":"AM";
-      if(apSmall)apSmall.textContent=(bkWheel.active==="end"&&live>=1440)?"next morning":"auto";
+      var liveAmpm=(Math.floor(live/60)%24)>=12?"PM":"AM";
+      Array.prototype.forEach.call(bkWheel.root.querySelectorAll(".sw-ampm-row"),function(row){
+        if(row.textContent===liveAmpm)row.classList.add("on");else row.classList.remove("on");
+      });
+      var apTrack=bkWheel.root.querySelector(".sw-ampm-track");
+      if(apTrack)apTrack.style.transform="translateY("+(liveAmpm==="PM"?38:76)+"px)";
+      var apBox=bkWheel.root.querySelector(".sw-ampm");
+      if(apBox)apBox.setAttribute("aria-label",liveAmpm);
       clearTimeout(col._swT);
       col._swT=setTimeout(function(){
         var idx=Math.max(0,Math.min(spec[2].length-1,Math.round(col.scrollTop/itemH(col))));
@@ -1825,7 +1830,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v24",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v25",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -1927,7 +1932,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=24",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=25",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
