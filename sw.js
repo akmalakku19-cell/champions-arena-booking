@@ -1,8 +1,8 @@
-/* Champions Arena staff bookings — v25 AM/PM side column time picker (Gold Halo Plus kept), cache-first app shell.
+/* Champions Arena staff bookings — v26 Carbon Lime Sport redesign (matte black + lime, design 17; Smart Wheel AM/PM side column kept), cache-first app shell.
    Opens instantly from cache (no logo-splash wait on slow network);
    fresh copy fetched in background for next open. Sync/API calls
    (POST, cross-origin) are never touched. */
-var CACHE = "ca-staff-v25";
+var CACHE = "ca-staff-v26";
 var CORE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "./icon-maskable-192.png", "./icon-maskable-512.png",

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:25 -->
+<!-- APP_VERSION:26 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<meta name="theme-color" content="#050807">
+<meta name="theme-color" content="#050505">
 <title>Champions Arena — Staff Bookings</title>
 <style>
 *{box-sizing:border-box}
@@ -409,14 +409,109 @@ header{padding:3px 0 0}.kicker{font-size:8.5px;letter-spacing:.18em}h1{font-size
 .att-day{border-radius:11px;min-height:64px}
 .att-names{border-radius:10px;overflow:hidden}
 @media(max-width:380px){.att-day{min-height:58px;border-radius:10px}}
+
+/* ===== Carbon Lime Sport (design 17, approved) — matte black + lime =====
+   Theme only: bookings / attendance / auth / sync logic unchanged. */
+:root{--ink:#f4f6f2;--muted:#9aa39b;--line:rgba(255,255,255,.13);--panel:#141414;--panel2:#1b1b1b;--th:#a3e635;--th2:#b7f04a;--gold:#a3e635;--red:#f87171;--lime:#a3e635;--lime2:#b7f04a}
+body{background:radial-gradient(120% 60% at 50% 0%,#141a0d 0%,#050505 55%) fixed,#050505;color:var(--ink)}
+header{display:flex;align-items:center;gap:11px;text-align:left;padding:6px 2px 2px}
+.brand-logo{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid var(--line);object-fit:cover}
+.brand-text{min-width:0}
+h1{font-size:20px;line-height:1.15;margin:0;color:var(--ink);letter-spacing:.01em}
+h1 span{color:var(--lime)}
+.sub{color:var(--muted);font-size:11.5px;margin-top:2px}
+.kicker{color:var(--lime)}
+.install-card{border:1px solid rgba(163,230,53,.45);background:linear-gradient(160deg,rgba(163,230,53,.12),rgba(255,255,255,.02))}
+.card,.row,.tt-wrap{background:linear-gradient(160deg,#1b1b1b,#141414);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.row{border-left:4px solid #f4f6f2}
+.row.cancelled{border-left-color:#ef4444;opacity:.75}
+.card h2,.tt-title,.booked-head,.an-head h2{color:var(--ink)}
+.hint,.meta,.row .meta,.bk-num{color:var(--muted)}
+.btn{color:var(--lime2);border:1px solid rgba(163,230,53,.5);background:rgba(163,230,53,.06)}
+.btn.primary{background:linear-gradient(135deg,#b7f04a,#84cc16);color:#111;border-color:transparent;font-weight:800}
+.btn.ghost{color:var(--ink);border-color:var(--line);background:rgba(255,255,255,.03)}
+.btn.redb{color:#fca5a5;border-color:rgba(248,113,113,.55);background:rgba(185,28,28,.14)}
+.inp{background:#0f0f0f;border:1px solid var(--line);color:var(--ink)}
+.inp:focus{outline:2px solid rgba(163,230,53,.55);outline-offset:0;border-color:rgba(163,230,53,.7)}
+select.inp option{background:#161616;color:var(--ink)}
+label.fl{color:var(--muted)}
+.topbar .who{color:var(--ink)}
+.topbar .btn,.call,.wa{background:#1a1a1a;border:1px solid var(--line);color:var(--ink)}
+#attBtn .ic,#syncBtn .ic{color:var(--lime2)}
+.bk-sync-pill{background:rgba(163,230,53,.12);color:var(--lime2);border:1px solid rgba(163,230,53,.45)}
+.bk-datepill{background:#171717;border:1px solid var(--line);color:var(--ink);border-radius:13px}
+.bk-datepill small{color:var(--muted)}
+.bk-datepill.on{background:linear-gradient(160deg,#b7f04a,#93d61f);border:1px solid var(--lime);color:#111;transform:scale(1.06);box-shadow:0 6px 18px rgba(163,230,53,.28)}
+.bk-datepill.on b,.bk-datepill.on small{color:#111}
+.bk-datepill.today{border-color:rgba(163,230,53,.65)}
+.bk-datepill.today small{color:var(--lime2)}
+.bk-datepill.today.on small{color:#111}
+.bk-filter button{background:#171717;border:1px solid var(--line);color:var(--muted)}
+.bk-filter button.on{background:linear-gradient(135deg,#b7f04a,#84cc16);color:#111;border-color:transparent;font-weight:800}
+.bk-todaybtn{color:var(--lime2)}
+.tt-wrap{background:linear-gradient(180deg,#101010,#0a0a0a)}
+.tt-date2{color:var(--muted)} .tt-date2 b{color:var(--ink)}
+.tt-pill.free{color:var(--lime2);background:rgba(163,230,53,.13);border:1px solid rgba(163,230,53,.5)}
+.tt-pill.booked{color:#fca5a5;background:rgba(185,28,28,.22);border:1px solid rgba(248,113,113,.5)}
+.tt-chip.free{background:#191919;border:1px solid #2c2c2c;border-left:5px solid var(--lime);color:#fff}
+.tt-chip.free .s{color:var(--lime2)}
+.tt-chip.free .dot{background:var(--lime)}
+.tt-chip.booked{background:#2b0f10;border:1px solid #5b1d20;border-left:5px solid #ef4444;color:#fecaca}
+.tt-chip.booked .s{color:#f87171}
+.tt-chip.booked .dot{background:#ef4444}
+.booked-head small{color:var(--muted)}
+.row .bk-time{color:var(--ink)} .row .bk-time small{color:var(--muted)}
+.empty{color:var(--muted);border:1px dashed var(--line);background:rgba(255,255,255,.02)}
+.appnav{background:rgba(18,18,18,.96);border:1px solid var(--line);border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.appnav button{color:var(--muted)}
+.appnav button.on{color:var(--lime2)}
+.appnav button.on .ni{color:var(--lime2)}
+.appnav .nav-plus{background:linear-gradient(160deg,#b7f04a,#84cc16);color:#111;border:none;box-shadow:0 0 0 2px rgba(163,230,53,.35),0 8px 22px rgba(163,230,53,.35)}
+.appnav .nav-add.on .nav-plus{background:linear-gradient(160deg,#c6f76a,#93d61f);color:#111}
+.nav-badge{background:#ef4444;color:#fff}
+.toast{background:#1c1c1c;border:1px solid rgba(163,230,53,.55);color:var(--ink)}
+.auth-tabs button{background:#171717;border:1px solid var(--line);color:var(--muted)}
+.auth-tabs button.on{background:rgba(163,230,53,.14);color:var(--lime2);border-color:rgba(163,230,53,.6)}
+.names button{background:#171717;border:1px solid var(--line);color:var(--ink)}
+.names button.on{border-color:var(--lime);background:rgba(163,230,53,.16);color:#fff;box-shadow:0 0 16px rgba(163,230,53,.25);text-shadow:none}
+.glass-tab{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));border:1px solid var(--line);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.pad button{background:#1a1a1a;border:1px solid var(--line);color:var(--ink)}
+.pad button:active{background:rgba(163,230,53,.2);color:var(--lime2)}
+.pin-dots i{border-color:var(--line)} .pin-dots i.on{background:var(--lime);border-color:var(--lime)}
+.sw-box{background:#121212;border:1px solid var(--line)}
+.sw-band{background:rgba(163,230,53,.13);border-top:1px solid rgba(163,230,53,.55);border-bottom:1px solid rgba(163,230,53,.55)}
+.sw-item{color:var(--muted)} .sw-item.on{color:#fff}
+.sw-colon{color:var(--muted)}
+.sw-pill{background:#171717;border:1px solid var(--line);color:var(--muted)}
+.sw-pill.on{background:linear-gradient(135deg,#b7f04a,#84cc16);border-color:transparent;color:#111;box-shadow:0 6px 16px rgba(163,230,53,.3)}
+.sw-pill.on b{color:#111}
+.sw-ampm-row{color:var(--muted)} .sw-ampm-row.on span{color:var(--lime2)}
+.sw-summary{color:var(--ink)} .sw-summary small{color:var(--lime2)}
+.att-sheet{background:linear-gradient(180deg,#141414,#0a0a0a);border:1px solid var(--line);border-bottom:none}
+.att-day{background:#1a1a1a;border:1px solid rgba(255,255,255,.07);color:var(--ink)}
+.att-day.today{box-shadow:inset 0 0 0 2px var(--lime)}
+.att-day.mine{box-shadow:inset 0 0 0 2px rgba(163,230,53,.85)}
+.att-day.today.mine{box-shadow:inset 0 0 0 2px var(--lime)}
+.att-x{background:#1a1a1a;border:1px solid var(--line);color:var(--ink)}
+.att-month b{color:var(--ink)} .att-dow{color:var(--muted)}
+.an-sec{color:var(--muted)}
+.an-row{background:linear-gradient(160deg,#1b1b1b,#141414);border:1px solid var(--line)}
+.an-name{color:var(--ink)} .an-sub{color:var(--muted)}
+.an-hrs b{color:var(--lime2)} .an-hrs span{color:var(--muted)}
+.head-ic .ic{color:var(--lime2)}
+.bk-notif{background:#171717;border:1px solid var(--line)}
+.bk-notif.unread{border-left:4px solid var(--lime)}
+button:focus-visible,a:focus-visible{outline:2px solid rgba(163,230,53,.7);outline-offset:2px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="kicker">CHAMPIONS ARENA · GURUNAGAR, NELLIKATTA</div>
-    <h1>STAFF <span>BOOKINGS</span></h1>
-    <div class="sub">Bookings only — add and view turf bookings</div>
+    <img class="brand-logo" src="icon-192.png" alt="Champions Arena logo">
+    <div class="brand-text">
+      <h1>Champions Arena</h1>
+      <div class="sub">Staff Bookings · Gurunagar, Nellikatta</div>
+    </div>
   </header>
 
   <div class="install-card" id="installCard" hidden>
@@ -1830,7 +1925,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v25",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v26",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -1932,7 +2027,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=25",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=26",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
