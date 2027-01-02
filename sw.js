@@ -1,5 +1,5 @@
-/* Champions Arena staff bookings v30 Analyst compact neat + force-update fix kept, phone-number grouping, Carbon Lime. Old SW was cache-first ignoreSearch with no page self-check, so hub ?fresh= links still got old page. Now navigation network-first, ?fresh= bypass, own-cache-only cleanup. Sync/API POST + cross-origin untouched. */
-var CACHE = "ca-staff-v30";
+/* Champions Arena staff bookings v31 Friendly Reminder invite + force-update fix kept, phone-number grouping, Carbon Lime. Old SW was cache-first ignoreSearch with no page self-check, so hub ?fresh= links still got old page. Now navigation network-first, ?fresh= bypass, own-cache-only cleanup. Sync/API POST + cross-origin untouched. */
+var CACHE = "ca-staff-v31";
 var CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));

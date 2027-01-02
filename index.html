@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:30 -->
+<!-- APP_VERSION:31 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1177,14 +1177,15 @@ function inactiveCustomers(list,today){
 function canFollowUp(user){return String(user||"").trim().toLowerCase()==="akmal";}
 var WA_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M8.8 8.2c.2-.2.5-.2.7 0l.8.9c.2.2.2.5 0 .7l-.5.6a6.2 6.2 0 0 0 2.4 2.4l.6-.5c.2-.2.5-.2.7 0l.9.8c.2.2.2.5 0 .7l-.6.6c-.2.2-.6.3-.9.2-2.9-.6-5.2-2.9-5.8-5.8-.1-.3 0-.7.2-.9z"/></svg>';
 function inviteMsg(name){
-  return "Hello "+name+",\n\nIt has been a while since your last visit to Champions Arena. We would love to welcome you back.\n\nWould you like to reserve a slot this week?\n\nBookings: 90611 22300\n\nTeam Champions Arena";
+  return "Hello "+name+",\n\nIt has been a while since your last visit to Champions Arena.\n\nTake a break from your busy life, bring your friends, and enjoy a great game with us.\n\nWould you like to reserve a slot this week?\n\nBookings: 90611 22300\n\nTeam Champions Arena";
 }
 function maskPhone(phone){var d=bkPhone10(phone);return d?d.slice(0,5)+" \u2022\u2022\u2022 "+d.slice(7):"No number";}
 function invitePreviewHtml(name){
   return '<div class="wa-preview-head"><span>Message Preview</span><span>Tap Invite to send</span></div>'+
   '<div class="wa-preview"><div class="wa-preview-top"><span class="wa-ic">'+WA_SVG+'</span><b>WhatsApp invitation</b><span>Standard</span></div>'+
   '<p>Hello '+esc(name)+',</p>'+
-  '<p>It has been a while since your last visit to Champions Arena. We would love to welcome you back.</p>'+
+  '<p>It has been a while since your last visit to Champions Arena.</p>'+
+  '<p>Take a break from your busy life, bring your friends, and enjoy a great game with us.</p>'+
   '<p><b>Would you like to reserve a slot this week?</b></p>'+
   '<p class="wa-preview-addr"><b>Bookings: 90611 22300</b></p>'+
   '<p><b>Team Champions Arena</b></p><div class="wa-ticks">\u2713\u2713</div></div>'+
@@ -1998,7 +1999,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v30",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v31",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -2098,8 +2099,8 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
     try{localStorage.setItem("caInstallDismissedAt",String(Date.now()));}catch(e){}
   };
   maybeShow();
-(function(){var cur=30;function check(){try{fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-300"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VERSION:(\d+)/);if(!m||+m[1]<=cur)return;var latest=m[1],k="staffReloadedV"+latest,tries=0;try{tries=parseInt(sessionStorage.getItem(k)||"0",10)||0}catch(e){}if(tries>=3)return;try{sessionStorage.setItem(k,String(tries+1))}catch(e){}var go=function(){var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.set("fresh",Date.now());location.replace(u.toString())};if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf("ca-staff-")===0}).map(function(x){return caches.delete(x)}))}).then(go,go)}else go()}).catch(function(){})}catch(e){}}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});window.addEventListener("pageshow",function(e){if(e.persisted)check()});})();
-  (function(){if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;var reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloaded)return;reloaded=true;var u=new URL(location.href);if(!u.searchParams.has("fresh")){u.searchParams.set("fresh",Date.now());location.replace(u.toString())}});function reg(){navigator.serviceWorker.register("sw.js?v=30",{updateViaCache:"none"}).then(function(r){if(r.waiting)r.waiting.postMessage({type:"SKIP_WAITING"});r.addEventListener("updatefound",function(){var w=r.installing;if(w)w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});try{r.update()}catch(e){}}).catch(function(){})}if(document.readyState==="complete")reg();else window.addEventListener("load",reg);document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}})});})();
+(function(){var cur=31;function check(){try{fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-300"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VERSION:(\d+)/);if(!m||+m[1]<=cur)return;var latest=m[1],k="staffReloadedV"+latest,tries=0;try{tries=parseInt(sessionStorage.getItem(k)||"0",10)||0}catch(e){}if(tries>=3)return;try{sessionStorage.setItem(k,String(tries+1))}catch(e){}var go=function(){var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.set("fresh",Date.now());location.replace(u.toString())};if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf("ca-staff-")===0}).map(function(x){return caches.delete(x)}))}).then(go,go)}else go()}).catch(function(){})}catch(e){}}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});window.addEventListener("pageshow",function(e){if(e.persisted)check()});})();
+  (function(){if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;var reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloaded)return;reloaded=true;var u=new URL(location.href);if(!u.searchParams.has("fresh")){u.searchParams.set("fresh",Date.now());location.replace(u.toString())}});function reg(){navigator.serviceWorker.register("sw.js?v=31",{updateViaCache:"none"}).then(function(r){if(r.waiting)r.waiting.postMessage({type:"SKIP_WAITING"});r.addEventListener("updatefound",function(){var w=r.installing;if(w)w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});try{r.update()}catch(e){}}).catch(function(){})}if(document.readyState==="complete")reg();else window.addEventListener("load",reg);document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}})});})();
 })();
 </script>
 </body>
