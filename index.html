@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:28 -->
+<!-- APP_VERSION:29 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1964,7 +1964,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v28",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v29",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -2064,11 +2064,8 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
     try{localStorage.setItem("caInstallDismissedAt",String(Date.now()));}catch(e){}
   };
   maybeShow();
-  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
-    window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=28",{updateViaCache:"none"}).catch(function(){});
-    });
-  }
+(function(){var cur=29;function check(){try{fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-300"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VERSION:(\d+)/);if(!m||+m[1]<=cur)return;var latest=m[1],k="staffReloadedV"+latest,tries=0;try{tries=parseInt(sessionStorage.getItem(k)||"0",10)||0}catch(e){}if(tries>=3)return;try{sessionStorage.setItem(k,String(tries+1))}catch(e){}var go=function(){var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.set("fresh",Date.now());location.replace(u.toString())};if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf("ca-staff-")===0}).map(function(x){return caches.delete(x)}))}).then(go,go)}else go()}).catch(function(){})}catch(e){}}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});window.addEventListener("pageshow",function(e){if(e.persisted)check()});})();
+  (function(){if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;var reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloaded)return;reloaded=true;var u=new URL(location.href);if(!u.searchParams.has("fresh")){u.searchParams.set("fresh",Date.now());location.replace(u.toString())}});function reg(){navigator.serviceWorker.register("sw.js?v=29",{updateViaCache:"none"}).then(function(r){if(r.waiting)r.waiting.postMessage({type:"SKIP_WAITING"});r.addEventListener("updatefound",function(){var w=r.installing;if(w)w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});try{r.update()}catch(e){}}).catch(function(){})}if(document.readyState==="complete")reg();else window.addEventListener("load",reg);document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}})});})();
 })();
 </script>
 </body>
