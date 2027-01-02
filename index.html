@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:29 -->
+<!-- APP_VERSION:30 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -524,6 +524,40 @@ button:focus-visible,a:focus-visible{outline:2px solid rgba(163,230,53,.7);outli
 .wa-preview-addr{color:#52665a}.wa-preview-addr b{color:#17211a}
 .wa-ticks{text-align:right;color:#2aa7df;font-size:12px;font-weight:900;letter-spacing:-2px}
 @media(max-width:380px){.wa-invite{padding:7px 10px}.an-avatar{width:36px;height:36px}}
+
+/* Analyst compact neat (Abdul screenshot 2 Jan 2027: box too large,
+   white bar distorted, This month overflow, Invite pill large).
+   Root causes: inner .invite-card was a second padded card inside
+   .row (double box, curved white bar, plus .row already had a white
+   left bar); filter kept compact auto width so it cannot overflow. */
+#analystView{padding-bottom:88px;min-width:0}
+#analystView .an-head{margin:10px 2px 0;gap:8px}
+#analystView .an-head h2{font-size:15px;flex:none}
+#analystView .an-filter{width:auto;max-width:46%;flex:none;min-height:32px;padding:5px 8px;font-size:12px;border-radius:999px;box-sizing:border-box}
+#analystView .an-sec{margin:13px 2px 0;font-size:13px}
+#analystView .an-sec-head{margin:13px 2px 0}
+#analystView .an-sec-head .an-sec{margin:0}
+#analystView .an-sec-head span{font-size:11px}
+#analystView .list{gap:7px;margin-top:8px}
+#analystView .row{padding:9px 10px;border-radius:12px;min-width:0}
+#analystView .row.inactive{border-left:3px solid #fff}
+#analystView .an-row{gap:8px;min-width:0}
+#analystView .an-row.invite-card{border:0;border-radius:0;padding:0}
+#analystView .an-avatar{width:34px;height:34px;font-size:14px}
+#analystView .an-name{font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#analystView .an-sub{font-size:11.5px;line-height:1.4;margin-top:1px}
+#analystView .note-type{padding:1px 7px;font-size:10px;vertical-align:1px}
+#analystView .an-hrs b{font-size:15px}
+#analystView .an-hrs span{font-size:9px}
+#analystView .wa-invite{min-height:34px;padding:5px 10px;font-size:12px;gap:5px}
+#analystView .wa-invite .wa-ic{width:20px;height:20px}
+#analystView .wa-invite .wa-ic svg{width:13px;height:13px}
+#analystView .wa-preview-head{margin:14px 2px 7px;font-size:10.5px}
+#analystView .wa-preview{border-radius:14px;padding:0 12px 9px}
+#analystView .wa-preview-top{margin:0 -12px 9px;padding:8px 12px}
+#analystView .wa-preview p{margin:0 0 8px;font-size:12.5px;line-height:1.45}
+#analystView .empty{margin-top:8px;padding:10px;font-size:12.5px}
+@media(max-width:360px){#analystView .an-avatar{width:30px;height:30px}#analystView .wa-invite{padding:4px 8px}#analystView .an-hrs b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -1143,17 +1177,17 @@ function inactiveCustomers(list,today){
 function canFollowUp(user){return String(user||"").trim().toLowerCase()==="akmal";}
 var WA_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z"/><path d="M8.8 8.2c.2-.2.5-.2.7 0l.8.9c.2.2.2.5 0 .7l-.5.6a6.2 6.2 0 0 0 2.4 2.4l.6-.5c.2-.2.5-.2.7 0l.9.8c.2.2.2.5 0 .7l-.6.6c-.2.2-.6.3-.9.2-2.9-.6-5.2-2.9-5.8-5.8-.1-.3 0-.7.2-.9z"/></svg>';
 function inviteMsg(name){
-  return "Hello "+name+",\n\nHope you are doing well.\n\nIt has been a while since your last visit to Champions Arena. We would be delighted to welcome you back for another great game.\n\nWould you like to reserve a slot this week?\nGather your friends and enjoy quality playing time with us.\n\nChampions Arena, Gurunagar, Nellikatta\nBookings: 90611 22300\n\nWarm regards,\nTeam Champions Arena";
+  return "Hello "+name+",\n\nIt has been a while since your last visit to Champions Arena. We would love to welcome you back.\n\nWould you like to reserve a slot this week?\n\nBookings: 90611 22300\n\nTeam Champions Arena";
 }
 function maskPhone(phone){var d=bkPhone10(phone);return d?d.slice(0,5)+" \u2022\u2022\u2022 "+d.slice(7):"No number";}
 function invitePreviewHtml(name){
   return '<div class="wa-preview-head"><span>Message Preview</span><span>Tap Invite to send</span></div>'+
   '<div class="wa-preview"><div class="wa-preview-top"><span class="wa-ic">'+WA_SVG+'</span><b>WhatsApp invitation</b><span>Standard</span></div>'+
-  '<p>Hello '+esc(name)+',</p><p>Hope you are doing well.</p>'+
-  '<p>It has been a while since your last visit to Champions Arena. We would be delighted to welcome you back for another great game.</p>'+
-  '<p><b>Would you like to reserve a slot this week?</b><br>Gather your friends and enjoy quality playing time with us.</p>'+
-  '<p class="wa-preview-addr">Champions Arena, Gurunagar, Nellikatta<br><b>Bookings: 90611 22300</b></p>'+
-  '<p>Warm regards,<br><b>Team Champions Arena</b></p><div class="wa-ticks">\u2713\u2713</div></div>'+
+  '<p>Hello '+esc(name)+',</p>'+
+  '<p>It has been a while since your last visit to Champions Arena. We would love to welcome you back.</p>'+
+  '<p><b>Would you like to reserve a slot this week?</b></p>'+
+  '<p class="wa-preview-addr"><b>Bookings: 90611 22300</b></p>'+
+  '<p><b>Team Champions Arena</b></p><div class="wa-ticks">\u2713\u2713</div></div>'+
   '<p class="hint">Name auto-changes for each customer.<br>Sent only from Akmal\'s official number.</p>';
 }
 function followUpHref(c){
@@ -1964,7 +1998,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v29",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v30",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -2064,8 +2098,8 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
     try{localStorage.setItem("caInstallDismissedAt",String(Date.now()));}catch(e){}
   };
   maybeShow();
-(function(){var cur=29;function check(){try{fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-300"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VERSION:(\d+)/);if(!m||+m[1]<=cur)return;var latest=m[1],k="staffReloadedV"+latest,tries=0;try{tries=parseInt(sessionStorage.getItem(k)||"0",10)||0}catch(e){}if(tries>=3)return;try{sessionStorage.setItem(k,String(tries+1))}catch(e){}var go=function(){var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.set("fresh",Date.now());location.replace(u.toString())};if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf("ca-staff-")===0}).map(function(x){return caches.delete(x)}))}).then(go,go)}else go()}).catch(function(){})}catch(e){}}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});window.addEventListener("pageshow",function(e){if(e.persisted)check()});})();
-  (function(){if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;var reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloaded)return;reloaded=true;var u=new URL(location.href);if(!u.searchParams.has("fresh")){u.searchParams.set("fresh",Date.now());location.replace(u.toString())}});function reg(){navigator.serviceWorker.register("sw.js?v=29",{updateViaCache:"none"}).then(function(r){if(r.waiting)r.waiting.postMessage({type:"SKIP_WAITING"});r.addEventListener("updatefound",function(){var w=r.installing;if(w)w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});try{r.update()}catch(e){}}).catch(function(){})}if(document.readyState==="complete")reg();else window.addEventListener("load",reg);document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}})});})();
+(function(){var cur=30;function check(){try{fetch(location.pathname+"?fresh="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-300"}}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APP_VERSION:(\d+)/);if(!m||+m[1]<=cur)return;var latest=m[1],k="staffReloadedV"+latest,tries=0;try{tries=parseInt(sessionStorage.getItem(k)||"0",10)||0}catch(e){}if(tries>=3)return;try{sessionStorage.setItem(k,String(tries+1))}catch(e){}var go=function(){var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.set("fresh",Date.now());location.replace(u.toString())};if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.filter(function(x){return x.indexOf("ca-staff-")===0}).map(function(x){return caches.delete(x)}))}).then(go,go)}else go()}).catch(function(){})}catch(e){}}check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});window.addEventListener("pageshow",function(e){if(e.persisted)check()});})();
+  (function(){if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;var reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(reloaded)return;reloaded=true;var u=new URL(location.href);if(!u.searchParams.has("fresh")){u.searchParams.set("fresh",Date.now());location.replace(u.toString())}});function reg(){navigator.serviceWorker.register("sw.js?v=30",{updateViaCache:"none"}).then(function(r){if(r.waiting)r.waiting.postMessage({type:"SKIP_WAITING"});r.addEventListener("updatefound",function(){var w=r.installing;if(w)w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});try{r.update()}catch(e){}}).catch(function(){})}if(document.readyState==="complete")reg();else window.addEventListener("load",reg);document.addEventListener("visibilitychange",function(){if(!document.hidden&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)try{r.update()}catch(e){}})});})();
 })();
 </script>
 </body>
