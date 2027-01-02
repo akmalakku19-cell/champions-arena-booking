@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- APP_VERSION:26 -->
+<!-- APP_VERSION:27 -->
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1073,10 +1073,12 @@ function mergeNotes(remote){
 }
 function pendingNotes(){return bkNotes.filter(function(n){return !n.deleted&&!n.done;}).length;}
 function custKey(b){
-  var d=String(b.phone||"").replace(/\D/g,"");
-  if(d.length>10)d=d.slice(-10);
-  if(d.length>=7)return "p:"+d;
-  return "n:"+String(b.customer||"").trim().toLowerCase().replace(/\s+/g," ");
+  /* Analyst identity is the phone number ONLY (Abdul, 2 Jan 2027):
+     same name (eg "Kids") with different numbers = different customers,
+     never merged. Same number with a different name spelling = one
+     customer. No valid 10-digit number = not grouped at all. */
+  var d=bkPhone10(b&&b.phone);
+  return d?"p:"+d:"";
 }
 function dateDiffDays(fromDs,toDs){
   var a=fromDs.split("-"),b=toDs.split("-");
@@ -1091,7 +1093,7 @@ function analystCustomers(list,filter,today){
   (list||[]).forEach(function(b){
     if(!b||b.deleted||b.status==="cancelled")return;
     if(prefix&&b.date.indexOf(prefix)!==0)return;
-    var k=custKey(b);
+    var k=custKey(b);if(!k)return; /* no valid number: never grouped by name */
     if(!map[k])map[k]={key:k,name:b.customer,phone:b.phone||"",hours:0,count:0,lastDate:b.date,sport:b.sport};
     var c=map[k];c.hours+=Number(b.hours)||bkHours(b);c.count++;
     if(b.date>=c.lastDate){c.lastDate=b.date;c.name=b.customer;if(b.phone)c.phone=b.phone;c.sport=b.sport;}
@@ -1105,7 +1107,7 @@ function inactiveCustomers(list,today){
   var map={};
   (list||[]).forEach(function(b){
     if(!b||b.deleted||b.status==="cancelled")return;
-    var k=custKey(b);
+    var k=custKey(b);if(!k)return; /* no valid number: never grouped by name */
     if(!map[k])map[k]={key:k,name:b.customer,phone:b.phone||"",hours:0,count:0,lastDate:"",future:false,sport:b.sport};
     var c=map[k];
     if(b.date>=today)c.future=true;
@@ -1925,7 +1927,7 @@ $("noteAddBtn").onclick=function(){
 $("formCancel").onclick=function(){hideForm();setTab(prevTab||"dash");};
 $("bkDate").onchange=function(){render();};
 
-bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v26",false);$("fDate").onchange=updateWarn;
+bkInitTimeSelects("fStart","fEnd",updateWarn,"Staff v27",false);$("fDate").onchange=updateWarn;
 $("saveBtn").onclick=function(){
   var customer=$("fCustomer").value.trim();
   if(!customer){toast("Enter customer name");$("fCustomer").focus();return;}
@@ -2027,7 +2029,7 @@ setInterval(function(){if(!document.hidden)syncNow(true);},30000);
   maybeShow();
   if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=26",{updateViaCache:"none"}).catch(function(){});
+      navigator.serviceWorker.register("sw.js?v=27",{updateViaCache:"none"}).catch(function(){});
     });
   }
 })();
